@@ -1042,6 +1042,30 @@ class JailTests(unittest.TestCase):
 		jail = Jail(longname)
 		self.assertEqual(jail.name, longname)
 
+	def testStopThreadsInParallel(self):
+		# gh-4278: stop() signals only, so the threads end in parallel;
+		# afterStop runs once, also if the thread calls done() itself:
+		threads = [_SlowStopThread() for _ in range(6)]
+		for t in threads: t.start()
+		stime = time.time()
+		for t in threads: t.stop()
+		for t in threads: t.join()
+		self.assertLess(time.time() - stime, 0.75)
+		self.assertEqual([t.cleanups for t in threads], [1] * 6)
+
+
+class _SlowStopThread(JailThread):
+	# like a polling filter, notices the stop signal with a delay,
+	# and like pyinotify/systemd filters, calls done() at end of run:
+	cleanups = 0
+	def run(self):
+		while self.active:
+			time.sleep(0.01)
+		time.sleep(0.25)
+		self.done()
+	def afterStop(self):
+		self.cleanups += 1
+
 
 class RegexTests(unittest.TestCase):
 
