@@ -1044,35 +1044,53 @@ class JailTests(unittest.TestCase):
 
 	def testStopAllJailsParallel(self):
 		# Regression test for gh-4278: Server.stopAllJail() must signal all jails
-		# before waiting for threads to exit so jails stop in parallel rather than sequentially.
+		# (both filter and actions threads) to stop before waiting/cleaning up any
+		# jail, so shutdown happens in parallel rather than sequentially.
 		server = TestServer()
 		try:
 			jails = []
-			cleaned = []
-			for i in range(4):
+			events = []
+			for i in range(3):
 				name = "ParallelStopJail%d" % i
 				server.addJail(name, FAST_BACKEND)
 				jail = server._Server__jails[name]
-				jail.filter.sleeptime = 0.4
-				jail.actions.sleeptime = 0.4
-				orig_after = jail.filter.afterStop
-				def _track(n=name, orig=orig_after):
-					cleaned.append(n)
-					return orig()
-				jail.filter.afterStop = _track
+				for role, obj in (("filter", jail.filter), ("actions", jail.actions)):
+					orig_on_stop = obj.onStop
+					orig_after_stop = obj.afterStop
+					def _on_stop(n=name, r=role, orig=orig_on_stop):
+						events.append(("onStop", n, r))
+						return orig()
+					def _after_stop(n=name, r=role, orig=orig_after_stop):
+						# By the time any thread runs afterStop cleanup, every jail's
+						# threads must already have been signalled to stop (active == False).
+						active_threads = [
+							(j.name, tr)
+							for j in jails
+							for tr, t in (("filter", j.filter), ("actions", j.actions))
+							if t.active
+						]
+						events.append(("afterStop", n, r, active_threads))
+						return orig()
+					obj.onStop = _on_stop
+					obj.afterStop = _after_stop
 				server.startJail(name)
 				jails.append(jail)
-			# Ensure all filter/actions threads have entered their sleep loop:
-			time.sleep(0.1)
-			t0 = time.monotonic()
 			server.stopAllJail()
-			elapsed = time.monotonic() - t0
-			# Sequential shutdown of 4 jails with 0.4s sleeptime would take >= 1.2s+;
-			# parallel shutdown completes in roughly one sleep interval.
-			self.assertLess(elapsed, 1.0)
-			self.assertEqual(len(cleaned), 4)
+			# Verify all threads stopped and were cleaned up exactly once:
 			for jail in jails:
 				self.assertFalse(jail.isAlive())
+			on_stop_events = [e for e in events if e[0] == "onStop"]
+			after_stop_events = [e for e in events if e[0] == "afterStop"]
+			self.assertEqual(len(on_stop_events), len(jails) * 2)
+			self.assertEqual(len(after_stop_events), len(jails) * 2)
+			# All onStop signals must occur before any afterStop cleanup:
+			last_on_stop_idx = max(i for i, e in enumerate(events) if e[0] == "onStop")
+			first_after_stop_idx = min(i for i, e in enumerate(events) if e[0] == "afterStop")
+			self.assertLess(last_on_stop_idx, first_after_stop_idx,
+				"jails stopped sequentially instead of in parallel: %r" % (events,))
+			for _, n, r, active_threads in after_stop_events:
+				self.assertEqual(active_threads, [],
+					"afterStop(%s, %s) ran while other threads were still active: %r" % (n, r, active_threads))
 		finally:
 			server.quit()
 
