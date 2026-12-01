@@ -2447,6 +2447,10 @@ class DNSUtilsNetworkTests(unittest.TestCase):
 
 		self.assertEqual(IPAddr('93.184.0.1/32').ntoa, '93.184.0.1')
 		self.assertEqual(IPAddr('93.184.0.1/255.255.255.255').ntoa, '93.184.0.1')
+		self.assertEqual(str(IPAddr('0.0.0.0/0')), '0.0.0.0/0')
+		self.assertEqual(str(IPAddr('93.184.0.1', 0)), '0.0.0.0/0')
+		self.assertEqual(str(IPAddr('::/0')), '::/0')
+		self.assertFalse(IPAddr(str(IPAddr('0.0.0.0/0'))).isSingle)
 
 		self.assertEqual(str(IPAddr('2606:2800:220:1:248:1893:25c8::', 120)), '2606:2800:220:1:248:1893:25c8:0/120')
 		self.assertEqual(IPAddr('2606:2800:220:1:248:1893:25c8::', 120).ntoa, '2606:2800:220:1:248:1893:25c8:0/120')
