@@ -193,7 +193,7 @@ class MyTime:
 			# return s if s[-3:] != ":00" else s[:-3]
 			s = self.sec; c = 3
 			# automatic accuracy: round by large values (and maximally 3 groups)
-			if s >= 31536000: # a year as 365*24*60*60 (don't need to consider leap year by this accuracy)
+			if s >= 31534200: # a year as 365*24*60*60 (- 30 minutes, don't need to consider leap year by this accuracy)
 				s = int(round(float(s)/86400)) # round by a day
 				r = str(s//365) + 'y '; s %= 365
 				if s >= 7:
@@ -201,7 +201,7 @@ class MyTime:
 				if s:
 					r += str(s) + 'd '
 				return r[:-1]
-			if s >= 604800: # a week as 24*60*60*7
+			if s >= 604770: # a week as 24*60*60*7 (- 30 seconds)
 				s = int(round(float(s)/3600)) # round by a hour
 				r = str(s//168) + 'w '; s %= 168
 				if s >= 24:
@@ -209,7 +209,7 @@ class MyTime:
 				if s:
 					r += str(s) + 'h '
 				return r[:-1]
-			if s >= 86400: # a day as 24*60*60
+			if s >= 86395: # a day as 24*60*60 (- 5 seconds)
 				s = int(round(float(s)/60)) # round by a minute
 				r = str(s//1440) + 'd '; s %= 1440
 				if s >= 60:
