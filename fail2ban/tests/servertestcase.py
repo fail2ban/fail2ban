@@ -1042,6 +1042,40 @@ class JailTests(unittest.TestCase):
 		jail = Jail(longname)
 		self.assertEqual(jail.name, longname)
 
+	def testStopAllJailsParallel(self):
+		# Regression test for gh-4278: Server.stopAllJail() must signal all jails
+		# before waiting for threads to exit so jails stop in parallel rather than sequentially.
+		server = TestServer()
+		try:
+			jails = []
+			cleaned = []
+			for i in range(4):
+				name = "ParallelStopJail%d" % i
+				server.addJail(name, FAST_BACKEND)
+				jail = server._Server__jails[name]
+				jail.filter.sleeptime = 0.4
+				jail.actions.sleeptime = 0.4
+				orig_after = jail.filter.afterStop
+				def _track(n=name, orig=orig_after):
+					cleaned.append(n)
+					return orig()
+				jail.filter.afterStop = _track
+				server.startJail(name)
+				jails.append(jail)
+			# Ensure all filter/actions threads have entered their sleep loop:
+			time.sleep(0.1)
+			t0 = time.monotonic()
+			server.stopAllJail()
+			elapsed = time.monotonic() - t0
+			# Sequential shutdown of 4 jails with 0.4s sleeptime would take >= 1.2s+;
+			# parallel shutdown completes in roughly one sleep interval.
+			self.assertLess(elapsed, 1.0)
+			self.assertEqual(len(cleaned), 4)
+			for jail in jails:
+				self.assertFalse(jail.isAlive())
+		finally:
+			server.quit()
+
 
 class RegexTests(unittest.TestCase):
 
