@@ -2393,6 +2393,21 @@ class DNSUtilsNetworkTests(unittest.TestCase):
 		self.assertTrue(IPAddr('0000::ffff:ffff:ffff:ffff:ffff:ffff').isInNet(ip6net))
 		self.assertFalse(IPAddr('0000:0001:ffff::').isInNet(ip6net))
 		self.assertFalse(IPAddr('1::').isInNet(ip6net))
+		# */0 - everyone subnets:
+		ip4net = IPAddr('0.0.0.0/0')
+		ip6net = IPAddr('::/0')
+		ip4 = IPAddr('0.0.0.0')
+		ip6 = IPAddr('::')
+		self.assertFalse(ip4net.isSingle)
+		self.assertFalse(ip6net.isSingle)
+		self.assertTrue(ip4.isInNet(ip4net))
+		self.assertTrue(IPAddr('255.255.255.255').isInNet(ip4net))
+		self.assertNotEqual(ip4, ip4net)
+		self.assertFalse(ip4.isInNet(ip6net))
+		self.assertTrue(ip6.isInNet(ip6net))
+		self.assertTrue(IPAddr('ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff').isInNet(ip6net))
+		self.assertNotEqual(ip6, ip6net)
+		self.assertFalse(ip6.isInNet(ip4net))
 
 	def testIPAddr_Compare(self):
 		ip4 = [
