@@ -564,14 +564,14 @@ class IPAddr(object):
 		if self.isIPv4:
 			# convert network to host byte order
 			binary = struct.pack("!L", self._addr)
-			if self._plen and self._plen < 32:
+			if self._plen < 32:
 				add = "/%d" % self._plen
 		elif self.isIPv6:
 			# convert network to host byte order
 			hi = self._addr >> 64
 			lo = self._addr & 0xFFFFFFFFFFFFFFFF
 			binary = struct.pack("!QQ", hi, lo)
-			if self._plen and self._plen < 128:
+			if self._plen < 128:
 				add = "/%d" % self._plen
 		else:
 			return self._raw
