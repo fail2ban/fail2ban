@@ -19,8 +19,6 @@ def process_args(argv):
                         % ip)
     return argv[1:]
 
-google_ips = None
-
 def is_googlebot(ip, timeout=55):
     import re
 
