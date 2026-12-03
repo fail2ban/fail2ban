@@ -11,6 +11,7 @@ ver. 1.1.2-dev-1 (20??/??/??) - development nightly edition
 -----------
 
 ### Fixes
+* `Server.stopAllJail`: do not wait for thread exit inside `JailThread.stop()`/`Jail.stop(stop=True, join=False)` so multiple jails stop in parallel during shutdown and restart instead of sequentially (gh-4278).
 * `MyTime.seconds2str` (time intervals in log messages, e. g. ban time): a value rounded up to a whole day, week or year
   is shown in that unit now, like it is already done for an hour, e. g. `86400-5` gives `1d` instead of `24h`,
   `7*86400-10` gives `1w` instead of `7d` and `365*86400-60` gives `1y` instead of `52w 1d`
