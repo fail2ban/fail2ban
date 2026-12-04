@@ -25,7 +25,7 @@ __copyright__ = "Copyright (c) 2004 Cyril Jaquier"
 __license__ = "GPL"
 
 import sys
-from threading import Thread
+from threading import Thread, current_thread
 from abc import abstractmethod
 
 from .utils import Utils
@@ -108,12 +108,14 @@ class JailThread(Thread):
 		# but for backwards compatibilities we'll invoke it in caller of stop method.
 		self.onStop()
 		self.onStop = lambda:()
-		self.done()
+		# don't wait for end of thread here (clean-up is done in join),
+		# so all threads can be signaled first and stop in parallel (gh-4278)
 
 	def done(self):
 		self.done = lambda:()
-		# if still runniung - wait a bit before initiate clean-up:
-		if self.is_alive():
+		# if still runniung - wait a bit before initiate clean-up
+		# (not if invoked by the thread itself at end of run, it'd wait for itself):
+		if self.is_alive() and current_thread() is not self:
 			Utils.wait_for(lambda: not self.is_alive(), 5)
 		# now clean-up everything:
 		self.afterStop()
