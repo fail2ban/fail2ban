@@ -298,6 +298,29 @@ class Fail2banRegexTest(LogCaptureTestCase):
 		self.assertLogged(
 			"Use %11s jail : %s" % ('','sshd'))
 
+	def testUseDnsFromFilterOrJail(self):
+		# usedns specified in filter or jail is used like by the jail of fail2ban-server
+		# (unless option --usedns is given):
+		_test = lambda *args: _test_exec('-c', CONFIG_DIR, *args)
+		log = '1490349000 test localhost'
+		flt = r'common.conf[failregex="^\s*test <HOST>$"%s]'
+		self.assertTrue(_test('-d', '^Epoch', log, flt % ', usedns=no'))
+		self.assertLogged('Lines: 1 lines, 0 ignored, 0 matched, 1 missed')
+		self.pruneLog()
+		self.assertTrue(_test('-d', '^Epoch', '-o', 'IP:<ip>', log, flt % ', usedns=raw'))
+		self.assertLogged('IP:localhost')
+		self.pruneLog()
+		self.assertTrue(_test('-d', '^Epoch', '--usedns', 'raw', '-o', 'IP:<ip>', log, flt % ', usedns=no'))
+		self.assertLogged('IP:localhost')
+		self.pruneLog()
+		# the same for jail:
+		log = 'Dec  5 10:00:00 host sshd[123]: Failed password for root from localhost port 22 ssh2'
+		self.assertTrue(_test(log, 'sshd[usedns=no]'))
+		self.assertLogged('Lines: 1 lines, 0 ignored, 0 matched, 1 missed')
+		self.pruneLog()
+		self.assertTrue(_test('-o', 'IP:<ip>', log, 'sshd[usedns=raw]'))
+		self.assertLogged('IP:localhost')
+
 	def testMultilineSshd(self):
 		# by the way test of missing lines by multiline in `for bufLine in orgLineBuffer[int(fullBuffer):]`
 		self.assertTrue(_test_exec(
