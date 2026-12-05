@@ -461,6 +461,11 @@ class Fail2banRegex(object):
 						for optval in optval:
 							stor.append(RegexStat(optval))
 							#self._filter.addIgnoreRegex(optval)
+					elif opt[2] == "usedns":
+						# usedns of filter/jail (the option --usedns has precedence):
+						if not self._opts.usedns:
+							for optval in optval:
+								self._filter.setUseDns(optval)
 					elif opt[2] == "maxlines":
 						for optval in optval:
 							self.setMaxLines(optval)
