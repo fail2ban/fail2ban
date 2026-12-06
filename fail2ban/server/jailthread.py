@@ -112,7 +112,7 @@ class JailThread(Thread):
 
 	def done(self):
 		self.done = lambda:()
-		# if still runniung - wait a bit before initiate clean-up:
+		# if still running - wait a bit before initiate clean-up:
 		if self.is_alive():
 			Utils.wait_for(lambda: not self.is_alive(), 5)
 		# now clean-up everything:

@@ -241,10 +241,10 @@ class Jail(object):
 				be[opt] = MyTime.str2seconds(value)
 		# prepare formula lambda:
 		if opt in ['formula', 'factor', 'maxtime', 'rndtime', 'multipliers'] or be.get('evformula', None) is None:
-			# split multifiers to an array begins with 0 (or empty if not set):
+			# split multipliers to an array begins with 0 (or empty if not set):
 			if opt == 'multipliers':
 				be['evmultipliers'] = [int(i) for i in (value.split(' ') if value is not None and value != '' else [])]
-			# if we have multifiers - use it in lambda, otherwise compile and use formula within lambda
+			# if we have multipliers - use it in lambda, otherwise compile and use formula within lambda
 			multipliers = be.get('evmultipliers', [])
 			banFactor = eval(be.get('factor', "1"))
 			if len(multipliers):

@@ -142,7 +142,7 @@ class TicketTests(unittest.TestCase):
           trueflags.remove(f)
         for f2 in flags:
           self.assertEqual(bool(getattr(ticket, f2)), f2 in trueflags)
-    ## inherite props from another tockets:
+    ## inherit props from another tockets:
     ticket = FailTicket(ticket=ticket)
     for f2 in flags:
       self.assertTrue(bool(getattr(ticket, f2)))
