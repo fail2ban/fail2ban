@@ -1454,7 +1454,7 @@ def get_monitor_failures_journal_testcase(Filter_): # pragma: systemd no cover
 			self.test_file = os.path.join(TEST_FILES_DIR, "testcase-journal.log")
 			self.jail = DummyJail()
 			self.filter = None
-			# UUID used to ensure that only meeages generated
+			# UUID used to ensure that only messages generated
 			# as part of this test are picked up by the filter
 			self.test_uuid = str(uuid.uuid4())
 			self.name = "%s-%s" % (testclass_name, self.test_uuid)
@@ -2158,7 +2158,7 @@ class DNSUtilsTests(unittest.TestCase):
 		self.assertTrue(Utils.wait_for(lambda: time.time() >= st + 0.0005, 1))
 		# we have still 5 elements (or fewer if too slow test machine):
 		self.assertTrue(len(c) <= 5)
-		# but all that are expiered also:
+		# but all that are expired also:
 		for i in range(10):
 			self.assertTrue(c.get(i) is None)
 		# here the whole cache should be empty:
