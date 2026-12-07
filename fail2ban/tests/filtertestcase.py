@@ -2315,17 +2315,15 @@ class DNSUtilsNetworkTests(unittest.TestCase):
 		#unittest.F2B.SkipIfNoNetwork()
 		self.assertEqual(DNSUtils.ipToName('87.142.124.10'), 'test-host')
 		self.assertEqual(DNSUtils.ipToName('2001:db8::ffff'), 'test-other')
-		res = DNSUtils.ipToName('199.9.14.201')
-		self.assertTrue(res.endswith(('.isi.edu', '.b.root-servers.org')))
+		self.assertEqual(DNSUtils.ipToName('8.8.4.4'), 'dns.google')
+		self.assertEqual(DNSUtils.ipToName('2001:4860:4860::8844'), 'dns.google')
 		# same as above, but with IPAddr:
-		res = DNSUtils.ipToName(IPAddr('199.9.14.201'))
-		self.assertTrue(res.endswith(('.isi.edu', '.b.root-servers.org')))
+		self.assertEqual(DNSUtils.ipToName(IPAddr('8.8.4.4')), 'dns.google')
+		self.assertEqual(DNSUtils.ipToName(IPAddr('2001:4860:4860::8844')), 'dns.google')
 		# invalid ip (TEST-NET-1 according to RFC 5737)
-		res = DNSUtils.ipToName('192.0.2.0')
-		self.assertEqual(res, None)
+		self.assertEqual(DNSUtils.ipToName('192.0.2.0'), None)
 		# invalid ip:
-		res = DNSUtils.ipToName('192.0.2.888')
-		self.assertEqual(res, None)
+		self.assertEqual(DNSUtils.ipToName('192.0.2.888'), None)
 
 	def testAddr2bin(self):
 		res = IPAddr('10.0.0.0')
