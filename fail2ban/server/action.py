@@ -279,6 +279,12 @@ class ActionBase(object, metaclass=ABCMeta):
 		"""
 		pass
 
+	def _reloadIsNotSupported(self, **kwargs):
+		logSys.info("Jail '%s' action '%s' does not support reload, changed "
+			"parameters take effect after restart of the jail", self._jail.name, self._name)
+
+ActionBase.reload = ActionBase._reloadIsNotSupported
+
 
 WRAP_CMD_PARAMS = {
 	'timeout': 'str2seconds',
@@ -681,6 +687,7 @@ class CommandAction(ActionBase):
 		Replaces the tags in the action command with actions properties
 		and executes the resulting command.
 		"""
+		if not self.actionreload: self._reloadIsNotSupported()
 		return self._executeOperation('<actionreload>', 'reloading')
 
 	def consistencyCheck(self, beforeRepair=None):

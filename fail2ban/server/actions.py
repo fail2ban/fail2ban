@@ -165,11 +165,8 @@ class Actions(JailThread, Mapping):
 								logSys.error("Failed to start jail '%s' action '%s': %s",
 									self._jail.name, name, e,
 									exc_info=logSys.getEffectiveLevel()<=logging.DEBUG)
-						elif hasattr(self._actions[name], 'reload'):
-							self._actions[name].reload(**(initOpts if initOpts else {}))
 						else:
-							logSys.info("Jail '%s' action '%s' does not support reload, changed "
-								"parameters take effect after restart of the jail", self._jail.name, name)
+							self._actions[name].reload(**(initOpts if initOpts else {}))
 				# remove obsolete actions (untouched by reload process):
 				delacts = OrderedDict((name, action) for name, action in self._actions.items()
 					if name not in self._reload_actions)

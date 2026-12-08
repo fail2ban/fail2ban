@@ -122,6 +122,7 @@ class ExecuteActions(LogCaptureTestCase):
 		self.assertLogged('TestAction action ban 192.0.2.1', wait=True)
 		# firstly action with reload method:
 		self.pruneLog('[test-phase 1] with reload method')
+		org_reload = act.reload
 		act.reload = act._testreload
 		self.__actions.reload(begin=True)
 		self.__actions.add('act', initOpts={'opt1': 'reload', 'name': 'ReloadedAction'}, reload=True)
@@ -136,13 +137,12 @@ class ExecuteActions(LogCaptureTestCase):
 		# no new instance created, furthermore, no parameters are updated (which is to be expected,
 		# given that no reloading takes place):
 		self.pruneLog('[test-phase 2] no reload method')
-		del act.reload
-		self.assertFalse(hasattr(act, 'reload'))
+		act.reload = org_reload
 		self.__actions.reload(begin=True)
 		self.__actions.add('act', act, {'opt1': 'no-reload', 'name': 'NoReloadAction'}, reload=True)
 		self.__actions.reload(begin=False)
 		self.assertEqual(act.opt1, "reload") # no reload method, remain changed by 1st phase
-		self.assertLogged("Jail 'DummyJail' action 'act' does not support reload, changed "
+		self.assertLogged("Jail 'DummyJail' action 'ReloadedAction' does not support reload, changed "
 			"parameters take effect after restart of the jail", 
 			wait=True)
 		self.assertIs(self.__actions['act'], act)
