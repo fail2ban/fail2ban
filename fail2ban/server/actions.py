@@ -510,7 +510,7 @@ class Actions(JailThread, Mapping):
 			if self.banManager.addBanTicket(bTicket, reason=reason):
 				cnt += 1
 				# report ticket to observer, to check time should be increased and hereafter observer writes ban to database (asynchronous)
-				if Observers.Main is not None and not bTicket.restored:
+				if Observers.Main is not None and not bTicket.restored and not bTicket.prolonged:
 					Observers.Main.add('banFound', bTicket, self._jail, btime)
 				logSys.notice("[%s] %sBan %s", self._jail.name, ('' if not bTicket.restored else 'Restore '), ip)
 				# do actions :
