@@ -41,6 +41,12 @@ from .dummyjail import DummyJail
 from .databasetestcase import getFail2BanDb, Fail2BanDb
 
 
+class TestDatabase:
+	def getBan(*args, **kwargs):
+		return ((1, MyTime.time()-5000, 3600),)
+	def addBan(*args):
+		pass
+
 class BanTimeIncr(LogCaptureTestCase):
 
 	def setUp(self):
@@ -174,6 +180,28 @@ class BanTimeIncr(LogCaptureTestCase):
 		a.setBanTimeExtra('factor', None);
 		a.setBanTimeExtra('maxtime', '24h')
 		a.setBanTimeExtra('rndtime', None)
+
+	def testRCNoIncrByMultipleBans(self):
+		manager = self.__jail.actions.banManager
+		self.__jail.database = TestDatabase()
+		self.__jail.actions.setBanTime(3600)
+		self.__jail.setBanTimeExtra('increment', 'true')
+		now = MyTime.time()
+		ticket1 = BanTicket("192.0.2.100", now - 2)
+		ticket2 = BanTicket("192.0.2.100", now - 1)
+		reason = {}		
+		# 1st ban:
+		manager.addBanTicket(ticket1, reason=reason)
+		# 2nd ban:
+		manager.addBanTicket(ticket2, reason=reason)
+		# observer is retardet to increment, so 2nd ticket achieved to prolong it for 1 second (because of start time),
+		# now the observer trying it:
+		self.Observer.add_timer = lambda *args: None; # avoid prolongation timer event
+		self.Observer.banFound(ticket1, self.__jail, ticket1.getBanTime(manager.getBanTime()))
+		self.assertLogged(
+			"Observer: ban found 192.0.2.100",
+			"Increase Ban 192.0.2.100 (2 # 2h ->",
+			all=True)
 
 
 class BanTimeIncrDB(LogCaptureTestCase):

@@ -39,6 +39,7 @@ class Ticket(object):
 	
 	RESTORED = 0x01
 	BANNED   = 0x08
+	PROLONGED = 0x10
 
 	def __init__(self, ip=None, time=None, matches=None, data={}, ticket=None):
 		"""Ticket constructor
@@ -174,6 +175,16 @@ class Ticket(object):
 			self._flags |= Ticket.BANNED
 		else:
 			self._flags &= ~(Ticket.BANNED)
+
+	@property
+	def prolonged(self):
+		return self._flags & Ticket.PROLONGED
+	@prolonged.setter
+	def prolonged(self, value):
+		if value:
+			self._flags |= Ticket.PROLONGED
+		else:
+			self._flags &= ~(Ticket.PROLONGED)
 
 	def setData(self, *args, **argv):
 		# if overwrite - set data and filter None values:
