@@ -213,8 +213,6 @@ class BanTimeIncrDB(LogCaptureTestCase):
 			raise unittest.SkipTest(
 				"Unable to import fail2ban database module as sqlite is not "
 				"available.")
-		elif Fail2BanDb is None:
-			return
 		_, self.dbFilename = tempfile.mkstemp(".db", "fail2ban_")
 		self.db = getFail2BanDb(self.dbFilename)
 		self.jail = DummyJail()
