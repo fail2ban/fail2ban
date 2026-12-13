@@ -57,6 +57,13 @@ class AddFailure(unittest.TestCase):
 		self.assertFalse(self.__banManager.addBanTicket(self.__ticket))
 		self.assertEqual(self.__banManager.size(), 1)
 
+	def testAddBanTicketDefaultReasonNoLeak(self):
+		# Calling addBanTicket without an explicit reason dict must not mutate
+		# a shared default dict or retain references to previous tickets.
+		self.assertTrue(self.__banManager.addBanTicket(self.__ticket))
+		self.assertFalse(self.__banManager.addBanTicket(self.__ticket))
+		self.assertEqual(BanManager.addBanTicket.__defaults__, (None,))
+
 	def testAddDuplicateWithTime(self):
 		defBanTime = self.__banManager.getBanTime()
 		prevEndOfBanTime = 0
