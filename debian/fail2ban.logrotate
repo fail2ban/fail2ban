@@ -9,7 +9,10 @@
     delaycompress
     missingok
     postrotate
-	fail2ban-client flushlogs 1>/dev/null
+    # Flush only if the server is running (Debian #935778, #782256).
+    if fail2ban-client ping >/dev/null 2>&1; then
+        fail2ban-client flushlogs 1>/dev/null
+    fi
     endscript
 
     # If fail2ban runs as non-root it still needs to have write access
