@@ -265,7 +265,9 @@ class BanManager:
 	# @param ticket the ticket
 	# @return True if the IP address is not in the ban list
 	
-	def addBanTicket(self, ticket, reason={}):
+	def addBanTicket(self, ticket, reason=None):
+		if reason is None:
+			reason = {}
 		eob = ticket.getEndOfBanTime(self.__banTime)
 		if eob < MyTime.time():
 			reason['expired'] = 1
