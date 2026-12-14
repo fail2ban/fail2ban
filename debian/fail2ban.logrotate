@@ -9,11 +9,10 @@
     delaycompress
     missingok
     postrotate
-	# Do nothing if the package has been removed but not purged
-	# (Debian #782256), and do not fail the whole logrotate run when the
-	# server is not running, e.g. early at boot (Debian #935778).
-	test -x /usr/bin/fail2ban-client || exit 0
-	fail2ban-client flushlogs 1>/dev/null || true
+	# Flush only if the server is running (Debian #935778, #782256).
+	if fail2ban-client ping >/dev/null 2>&1; then
+		fail2ban-client flushlogs 1>/dev/null
+	fi
     endscript
 
     # If fail2ban runs as non-root it still needs to have write access
