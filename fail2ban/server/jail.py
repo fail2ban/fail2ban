@@ -342,7 +342,6 @@ class Jail(object):
 				if stop:
 					if obj.isAlive():
 						obj.stop()
-					obj.done(); # and clean-up everything
 				## wait for end of threads:
 				if join:
 					obj.join()

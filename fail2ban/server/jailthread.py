@@ -108,7 +108,8 @@ class JailThread(Thread):
 		# but for backwards compatibilities we'll invoke it in caller of stop method.
 		self.onStop()
 		self.onStop = lambda:()
-		self.done()
+		# don't wait here (clean-up is done in join), so callers such as
+		# Server.stopAllJail can signal all threads first and stop them in parallel.
 
 	def done(self):
 		self.done = lambda:()
