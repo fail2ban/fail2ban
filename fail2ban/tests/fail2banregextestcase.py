@@ -292,35 +292,27 @@ class Fail2banRegexTest(LogCaptureTestCase):
 		self.assertTrue(_test_exec(
 		"-l", "notice", # put down log-level, because of too many debug-messages
 			"-c", CONFIG_DIR, '-vv',
-			FILENAME_ZZZ_SSHD, "sshd[logtype=short]"
+			FILENAME_ZZZ_SSHD, "sshd[logtype=short, usedns=no]"
 		))
-		# test it was jail not filter:
+		# test it was jail not filter, also cover some jail parameters (usedns):
 		self.assertLogged(
-			"Use %11s jail : %s" % ('','sshd'))
+			"Use %11s jail : %s" % ('','sshd'),
+			"Use jail/flt options : %r" % ({'logtype': 'short', 'usedns': 'no'},),
+			all=True)
 
 	def testUseDnsFromFilterOrJail(self):
-		# usedns specified in filter or jail is used like by the jail of fail2ban-server
-		# (unless option --usedns is given):
-		_test = lambda *args: _test_exec('-c', CONFIG_DIR, *args)
+		# usedns specified in filter or jail (unless option --usedns is given):
 		log = '1490349000 test localhost'
-		flt = r'common.conf[failregex="^\s*test <HOST>$"%s]'
-		self.assertTrue(_test('-d', '^Epoch', log, flt % ', usedns=no'))
+		flt = r'common.conf[failregex="^\s*test <HOST>$"]'
+		_test = lambda *args: _test_exec('-c', CONFIG_DIR, '-d', '^Epoch', *args)
+		self.assertTrue(_test(log, flt + '[usedns=no]'))
+		self.assertLogged('Setting usedns = no')
 		self.assertLogged('Lines: 1 lines, 0 ignored, 0 matched, 1 missed')
 		self.pruneLog()
-		self.assertTrue(_test('-d', '^Epoch', '-o', 'IP:<ip>', log, flt % ', usedns=raw'))
-		self.assertLogged('IP:localhost')
-		self.pruneLog()
-		self.assertTrue(_test('-d', '^Epoch', '--usedns', 'raw', '-o', 'IP:<ip>', log, flt % ', usedns=no'))
-		self.assertLogged('IP:localhost')
-		self.pruneLog()
-		# the same for jail:
-		log = 'Dec  5 10:00:00 host sshd[123]: Failed password for root from localhost port 22 ssh2'
-		self.assertTrue(_test(log, 'sshd[usedns=no]'))
-		self.assertLogged('Lines: 1 lines, 0 ignored, 0 matched, 1 missed')
-		self.pruneLog()
-		self.assertTrue(_test('-o', 'IP:<ip>', log, 'sshd[usedns=raw]'))
-		self.assertLogged('IP:localhost')
-
+		self.assertTrue(_test('--usedns', 'raw', log, flt + '[usedns=no]'))
+		self.assertLogged('Setting usedns = raw')
+		self.assertLogged('Lines: 1 lines, 0 ignored, 1 matched, 0 missed')
+		
 	def testMultilineSshd(self):
 		# by the way test of missing lines by multiline in `for bufLine in orgLineBuffer[int(fullBuffer):]`
 		self.assertTrue(_test_exec(

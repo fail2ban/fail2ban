@@ -447,8 +447,7 @@ class Fail2banRegex(object):
 					continue
 				try:
 					if opt[2] == "prefregex":
-						for optval in optval:
-							self._filter.prefRegex = optval
+						self._filter.prefRegex = optval[-1]
 					elif opt[2] == "addfailregex":
 						stor = regex_values.get('fail')
 						if not stor: stor = regex_values['fail'] = list()
@@ -464,14 +463,11 @@ class Fail2banRegex(object):
 					elif opt[2] == "usedns":
 						# usedns of filter/jail (the option --usedns has precedence):
 						if not self._opts.usedns:
-							for optval in optval:
-								self._filter.setUseDns(optval)
+							self._filter.setUseDns(optval[-1])
 					elif opt[2] == "maxlines":
-						for optval in optval:
-							self.setMaxLines(optval)
+						self.setMaxLines(optval[-1])
 					elif opt[2] == "datepattern":
-						for optval in optval:
-							self.setDatePattern(optval)
+						self.setDatePattern(optval[-1])
 					elif opt[2] == "addjournalmatch": # pragma: no cover
 						if self._opts.journalmatch is None:
 							self.setJournalMatch(optval)
