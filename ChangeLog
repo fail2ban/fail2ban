@@ -11,6 +11,9 @@ ver. 1.1.2-dev-1 (20??/??/??) - development nightly edition
 -----------
 
 ### Fixes
+* `fail2ban-regex`: option `usedns` specified in filter or jail is applied now (like the jail of fail2ban-server does),
+  previously it was ignored and the default `warn` was used, so e. g. by `usedns = no` lines with a host name were
+  reported as matched (and resolved), although the jail does not find them; command-line option `--usedns` has precedence
 * `MyTime.seconds2str` (time intervals in log messages, e. g. ban time): a value rounded up to a whole day, week or year
   is shown in that unit now, like it is already done for an hour, e. g. `86400-5` gives `1d` instead of `24h`,
   `7*86400-10` gives `1w` instead of `7d` and `365*86400-60` gives `1y` instead of `52w 1d`
