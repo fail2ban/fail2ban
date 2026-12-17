@@ -2360,10 +2360,10 @@ class DNSUtilsNetworkTests(unittest.TestCase):
 		)
 
 	def testIPAddr_InInet(self):
-		ip4net = IPAddr('93.184.0.1/24')
+		ip4net = IPAddr('93.184.0.0/24')
 		ip6net = IPAddr('2606:2800:220:1:248:1893:25c8:0/120')
-		self.assertTrue(str(ip4net), '93.184.0.1/24')
-		self.assertTrue(str(ip6net), '2606:2800:220:1:248:1893:25c8:0/120/24')
+		self.assertEqual(str(ip4net), '93.184.0.0/24')
+		self.assertEqual(str(ip6net), '2606:2800:220:1:248:1893:25c8:0/120')
 		self.assertFalse(ip4net.isSingle)
 		self.assertFalse(ip6net.isSingle)
 		# ip4:
