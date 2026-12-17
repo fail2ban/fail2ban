@@ -190,6 +190,41 @@ name of the filter -- filename of the filter in /etc/fail2ban/filter.d/ without 
 .br
 Only one filter can be specified.
 .TP
+.B mode
+Some filters provide a \fBmode\fR parameter to select different sets of detection patterns.
+The available modes, their meaning and their default values depend on the selected filter.
+Not all filters support this parameter.
+Consult the corresponding filter configuration file for supported modes and their descriptions.
+.RS
+.PP
+For example, the sshd filter supports normal (default), ddos, extra and aggressive modes.
+Modes other than normal may increase the risk of false positives.
+The aggressive mode combines detection patterns from other modes, so its risk of false positives depends on the modes it includes.
+.PP
+A filter mode can be selected in jail.local, for example:
+.RS
+.nf
+[sshd]
+mode = aggressive
+.fi
+.RE
+.PP
+Alternatively, the mode can be passed directly to the filter:
+.RS
+.nf
+[sshd]
+filter = sshd[mode=aggressive]
+.fi
+.RE
+.PP
+Before enabling a different mode, its detection behavior can be tested against representative log messages using \fBfail2ban-regex\fR:
+.RS
+.nf
+fail2ban\-regex /path/to/log 'sshd[mode=aggressive]'
+.fi
+.RE
+.RE
+.TP
 .B logpath
 filename(s) of the log files to be monitored, separated by new lines.
 .br
@@ -637,38 +672,6 @@ Similar to actions, filters may have an [Init] section also (optional since v.0.
 Every option supplied in the jail to the filter overwrites the value specified in [Init] section, which in turn would overwrite the value in [Definition] section.
 Besides the standard settings of filter both sections can be used to initialize filter-specific options.
 
-.PP
-Some filters provide a \fBmode\fR parameter to select different sets of detection patterns.
-The available modes, their meaning and their default values depend on the selected filter.
-Not all filters support this parameter.
-Consult the corresponding filter configuration file for supported modes and their descriptions.
-.PP
-For example, the sshd filter supports normal (default), ddos, extra and aggressive modes.
-The aggressive mode combines additional detection patterns and may increase the risk of false positives.
-.PP
-A filter mode can be selected in jail.local, for example:
-.RS
-.nf
-[sshd]
-mode = aggressive
-.fi
-.RE
-.PP
-Alternatively, the mode can be passed directly to the filter:
-.RS
-.nf
-[sshd]
-filter = sshd[mode=aggressive]
-.fi
-.RE
-.PP
-Before enabling a different mode, its detection behavior can be tested against representative log messages using \fBfail2ban-regex\fR:
-.RS
-.nf
-fail2ban\-regex /path/to/log 'sshd[mode=aggressive]'
-.fi
-.RE
-.PP
 Filters can also have a section called [INCLUDES]. This is used to read other configuration files.
 
 .TP
