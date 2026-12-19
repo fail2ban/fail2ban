@@ -1338,10 +1338,10 @@ class ServerConfigReaderTests(LogCaptureTestCase):
 			self.assertEqual(ret, 0)
 		action = server._Server__jails['j-ufw-ct'].actions['ufw']
 		aInfo = self._testActionInfos()['ipv4']
-		def _ban(conntrack):
+		def _ban(conntrack, ufw=':'):
 			# execute the real action with stubs of ufw and conntrack (shell functions):
 			def _executeCmd(realCmd, timeout=60):
-				realCmd = 'ufw() { :; }; conntrack() { %s; }\n%s' % (conntrack, realCmd)
+				realCmd = 'ufw() { %s; }; conntrack() { %s; }\n%s' % (ufw, conntrack, realCmd)
 				return _actions.CommandAction.executeCmd(realCmd, timeout=timeout)
 			action.executeCmd = _executeCmd
 			self.pruneLog()
@@ -1359,6 +1359,11 @@ class ServerConfigReaderTests(LogCaptureTestCase):
 		self.assertLogged('Operation not permitted', '-- returned 1', all=True)
 		self.assertRaises(RuntimeError, _ban, 'return 127')
 		self.assertLogged('-- returned 127')
+		# failed ufw command is reported, also if there is no connection to kill:
+		self.assertRaises(RuntimeError, _ban,
+			'echo "conntrack v1.4.6 (conntrack-tools): 0 flow entries have been deleted." >&2; return 1',
+			ufw='return 3')
+		self.assertLogged('-- returned 3')
 
 
 	def testCheckStockCommandActions(self):
