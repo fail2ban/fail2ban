@@ -36,6 +36,8 @@ ver. 1.1.2-dev-1 (20??/??/??) - development nightly edition
   logged between the address and the session id, such lines were not matched (gh-4293)
 * `filter.d/apache-noscript.conf` - match a request for the `cgi-bin` directory itself (no script name after it),
   the `cgi-bin` alternative required a following path segment so `/cgi-bin/` and `/cgi-bin` were not matched (gh-4217)
+* `action.d/ufw.conf` - `kill-mode=conntrack` does not fail anymore if the banned IP has no connections to kill
+  (`conntrack -D` exits with 1 if no flow entries were deleted), other errors of conntrack are still reported (gh-4125)
 * sockets passed via `systemd` socket activation (`sd_listen_fds(3)`) are not shut down or removed anymore (gh-4225)
 * `paths-*.conf`: add default banactions for several includes depending on default net-filter for distribution (gh-4224, gh-4229):
   `paths-arch.conf`, `paths-fedora.conf`, `paths-opensuse.conf` - nftables, `paths-freebsd.conf`, `paths-osx.conf ` - pf;
