@@ -365,7 +365,7 @@ def splitWithOptions(option):
 #
 
 # max tag replacement count (considering tag X in tag Y repeat):
-MAX_TAG_REPLACE_COUNT = 25
+MAX_TAG_REPLACE_COUNT = 10
 
 # compiled RE for tag name (replacement name) 
 TAG_CRE = re.compile(r'<([^ <>]+)>')
@@ -421,7 +421,7 @@ def substituteRecursiveTags(inptags, conditional='',
 					m = tre_search(value, m.end())
 					continue
 				#logSys.log(5, 'found: %s' % rtag)
-				if rtag == tag or rplc.get(rtag, 1) > MAX_TAG_REPLACE_COUNT:
+				if rtag == tag or rplc.get(rtag, 0) > MAX_TAG_REPLACE_COUNT:
 					# recursive definitions are bad
 					#logSys.log(5, 'recursion fail tag: %s value: %s' % (tag, value) )
 					raise ValueError(
@@ -442,12 +442,16 @@ def substituteRecursiveTags(inptags, conditional='',
 					# constructs like <STDIN>.
 					m = tre_search(value, m.end())
 					continue
+				# increase the replacement count of tag 1x during the first 3 recursion steps, and Nx during deeper recursion,
+				# in order to prevent a potential explosion caused by exponential replacements:
+				rt = '<%s>' % rtag
+				n = max(value.count(rt), 1) if rplc.get(rtag, 0) > 3 else 1
 				# if calling map - be sure we've string:
 				if not isinstance(repl, str): repl = uni_string(repl)
-				value = value.replace('<%s>' % rtag, repl)
+				value = value.replace(rt, repl)
 				#logSys.log(5, 'value now: %s' % value)
 				# increment reference count:
-				rplc[rtag] = rplc.get(rtag, 0) + 1
+				rplc[rtag] = rplc.get(rtag, 0) + n
 				# the next match for replace:
 				m = tre_search(value, m.start())
 			#logSys.log(5, 'TAG: %s, newvalue: %s' % (tag, value))

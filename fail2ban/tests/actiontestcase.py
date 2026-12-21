@@ -246,7 +246,13 @@ class CommandActionTest(LogCaptureTestCase):
 			lambda: self.__action.replaceTag("<a><b>", 
 				self.__action._properties, conditional="family=inet4")
 		)
-		# remote self-referencing in props:
+		# explosion (increase fivefold in recursion):
+		setattr(self.__action, 'ac', "<a><b>"*5)
+		# produce self-referencing properties except:
+		self.assertRaisesRegex(ValueError, r"properties contain self referencing definitions",
+			lambda: self.__action.replaceTag("<ac>",
+				self.__action._properties, conditional="family=inet4")
+		)
 		delattr(self.__action, 'ac')
 		# produce self-referencing query except:
 		self.assertRaisesRegex(ValueError, r"possible self referencing definitions in query",
