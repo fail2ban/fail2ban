@@ -275,6 +275,21 @@ class JailReaderTest(LogCaptureTestCase):
 			self.assertEqual(splitWithOptions('a[x="y z"]%sb' % (sep,)),  ['a[x="y z"]',  'b'])
 			self.assertEqual(splitWithOptions('a[x="y\tz"]%sb' % (sep,)), ['a[x="y\tz"]', 'b'])
 			self.assertEqual(splitWithOptions('a[x="y\nz"]%sb' % (sep,)), ['a[x="y\nz"]', 'b'])
+	
+	def testSplitWithOptionsReDoS(self):
+		# overlap between [^,\]]* and \s* when an unquoted value is followed by thousands of spaces and fails to close the bracket:
+		splitWithOptions('a[x=^val ' + ' '*5000 + '"')
+		# catastrophic backtracking if an unquoted value contains thousands of space-separated words inside an unclosed bracket:
+		splitWithOptions('a[x=' + '1 '*5000)
+		# repeated key-value pairs without a closing bracket (tests the outer (...)* repetition loop):
+		splitWithOptions('a[' + 'x=1 '*5000 + '!')
+		# unclosed quotes followed by spaces/commas (tests quote fallback backtracking):
+		splitWithOptions('a[x="' + ' '*5000 + '!')
+		splitWithOptions('a[x="' + ','*5000 + '!')
+		# empty/malformed bracket chains `][` (tests chained bracket separator `\]\s*\[` inside the loop):
+		splitWithOptions('a[x=1' + ']['*5000 + '!')
+		# prefix backtracking before the opening bracket (tests the interaction between `[^\[\s]+` and `\s*\[` vs. the fallback `|\S+`):
+		splitWithOptions('a' *5000 + '[' + ' '*5000 + '!')
 
 	def testIncorrectJail(self):
 		jail = JailReader('XXXABSENTXXX', basedir=CONFIG_DIR, share_config=CONFIG_DIR_SHARE_CFG)
