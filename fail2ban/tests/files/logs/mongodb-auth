@@ -28,3 +28,22 @@
 # failJSON: { "time": "2016-11-20T13:07:49", "match": false , "host": "192.0.2.178" }
 2016-11-20T13:07:49.834+0100 [conn2271] end connection 192.0.2.178:60268 (3 connections now open)
 
+# structured log (json), MongoDB 4.4 - 6.x:
+# failJSON: { "time": "2021-02-11T02:38:33", "match": true , "host": "192.0.2.41" }
+{"t":{"$date":"2021-02-11T01:38:33.454+00:00"},"s":"I",  "c":"ACCESS",   "id":20249,   "ctx":"conn14","msg":"Authentication failed","attr":{"mechanism":"SCRAM-SHA-256","principalName":"user","authenticationDatabase":"admin","client":"192.0.2.41:45005","result":"AuthenticationFailed: SCRAM authentication failed, storedKey mismatch"}}
+# failJSON: { "time": "2021-06-22T15:21:57", "match": true , "host": "192.0.2.42" }
+{"t":{"$date":"2021-06-22T15:21:57.045+02:00"},"s":"I",  "c":"ACCESS",   "id":20249,   "ctx":"conn255","msg":"Authentication failed","attr":{"mechanism":"SCRAM-SHA-256","speculative":true,"principalName":"mongoadmin","authenticationDatabase":"admin","remote":"192.0.2.42:60897","extraInfo":{},"error":"AuthenticationFailed: SCRAM authentication failed, storedKey mismatch"}}
+# failJSON: { "time": "2021-06-22T15:21:58", "match": true , "host": "192.0.2.43", "desc": "user name with quotes, IP address of the client only" }
+{"t":{"$date":"2021-06-22T15:21:58.045+02:00"},"s":"I",  "c":"ACCESS",   "id":20249,   "ctx":"conn256","msg":"Authentication failed","attr":{"mechanism":"SCRAM-SHA-256","speculative":true,"principalName":"a\",\"remote\":\"192.0.2.9:1\",\"error\":\"x","authenticationDatabase":"admin","remote":"192.0.2.43:60898","extraInfo":{},"error":"UserNotFound: Could not find user \"a\",\"remote\":\"192.0.2.9:1\",\"error\":\"x\" for db \"admin\""}}
+# failJSON: { "match": false }
+{"t":{"$date":"2021-06-22T15:21:57.048+02:00"},"s":"I",  "c":"NETWORK",  "id":22944,   "ctx":"conn255","msg":"Connection ended","attr":{"remote":"192.0.2.42:60897","connectionId":255,"connectionCount":12}}
+
+# structured log (json), MongoDB 7.0 and later ("metrics" and "doc" shortened):
+# failJSON: { "time": "2026-12-23T00:20:59", "match": true , "host": "192.0.2.44" }
+{"t":{"$date":"2026-12-23T02:20:59.137+03:00"},"s":"I",  "c":"ACCESS",   "id":5286307, "ctx":"conn12","msg":"Failed to authenticate","attr":{"client":"192.0.2.44:65265","isSpeculative":true,"isClusterMember":false,"mechanism":"SCRAM-SHA-256","user":"root","db":"admin","error":"AuthenticationFailed: SCRAM authentication failed, storedKey mismatch","result":18,"metrics":{},"doc":{},"extraInfo":{}}}
+# failJSON: { "time": "2026-12-23T00:20:59", "match": true , "host": "2001:db8::44" }
+{"t":{"$date":"2026-12-23T02:20:59.161+03:00"},"s":"I",  "c":"ACCESS",   "id":5286307, "ctx":"conn18","msg":"Failed to authenticate","attr":{"client":"[2001:db8::44]:65271","isSpeculative":true,"isClusterMember":false,"mechanism":"SCRAM-SHA-256","user":"nobody","db":"admin","error":"UserNotFound: Could not find user \"nobody\" for db \"admin\"","result":11,"metrics":{},"doc":{},"extraInfo":{}}}
+# failJSON: { "match": false, "desc": "good login of user without SCRAM-SHA-256 credentials, first try of the driver" }
+{"t":{"$date":"2026-12-23T02:20:59.185+03:00"},"s":"I",  "c":"ACCESS",   "id":5286307, "ctx":"conn24","msg":"Failed to authenticate","attr":{"client":"192.0.2.45:65277","isSpeculative":true,"isClusterMember":false,"mechanism":"SCRAM-SHA-256","user":"old","db":"admin","error":"MechanismUnavailable: Unable to use SCRAM-SHA-256 based authentication for user without any SCRAM-SHA-256 credentials registered","result":334,"metrics":{},"doc":{},"extraInfo":{}}}
+# failJSON: { "match": false }
+{"t":{"$date":"2026-12-23T02:20:59.194+03:00"},"s":"I",  "c":"ACCESS",   "id":5286306, "ctx":"conn24","msg":"Successfully authenticated","attr":{"client":"192.0.2.45:65277","isSpeculative":false,"isClusterMember":false,"mechanism":"SCRAM-SHA-1","user":"old","db":"admin","result":0,"metrics":{},"doc":{},"extraInfo":{}}}
