@@ -2,6 +2,7 @@ Guidelines on Fail2Ban contributions
 ====================================
 
 ### You found a severe security vulnerability in Fail2Ban?
+create a new [security advisory](https://github.com/fail2ban/fail2ban/security/advisories/new) on GH or
 email details to fail2ban-vulnerabilities at lists dot sourceforge dot net .
 
 ### You need some new features, you found bugs?
