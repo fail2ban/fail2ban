@@ -265,6 +265,13 @@ Mar 20 10:15:20 srv sshd[6721]: Failed password for invalid user x from 192.0.2.
 # failJSON: { "time": "2005-03-20T10:15:20", "match": true, "host": "192.0.2.118", "user": "x from 192.0.2.1 port 1 ssh2: y", "desc": "Injection on username with colon (pure synthetic - artificially constructed, impossible in the reality, GHSA-mqrh-8459-h86g)" }
 Mar 20 10:15:20 srv sshd[6721]: Failed publickey for invalid user x from 192.0.2.1 port 1 ssh2: y from 192.0.2.118 port 40000 ssh2: ED25519 SHA256:...
 
+# failJSON: { "time": "2005-03-20T10:15:21", "match": true, "host": "192.0.2.119", "desc": "Injection on username with defense-in-depth synthetic test to cover polynomial slowdown immunity" }
+Mar 20 10:15:21 srv sshd[6722]: Failed password for invalid user                                                    from 192.0.2.119 port 20000 ssh2:                                                    !
+# failJSON: { "time": "2005-03-20T10:15:21", "match": true, "host": "192.0.2.119", "desc": "Injection on username with defense-in-depth synthetic test to cover polynomial slowdown immunity" }
+Mar 20 10:15:21 srv sshd[6722]: Failed password for invalid user a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a from 192.0.2.119 port 20000 ssh2: b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b !
+# failJSON: { "time": "2005-03-20T10:15:21", "match": true, "host": "192.0.2.119", "desc": "Injection on username with defense-in-depth synthetic test to cover polynomial slowdown immunity" }
+Mar 20 10:15:21 srv sshd[6722]: Failed password for invalid user aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa from 192.0.2.119 port 20000 ssh2: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb!
+
 # filterOptions: [{"mode": "ddos"}, {"mode": "aggressive"}]
 
 # http://forums.powervps.com/showthread.php?t=1667
