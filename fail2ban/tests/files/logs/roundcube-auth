@@ -66,3 +66,5 @@ May 19 06:07:48 server roundcube[21296]: <crk9n97i> IMAP Error: Login failed for
 [10-Dec-2026 21:00:41 +0000]: <015a9d72> Failed login for user@example.com from 192.0.2.2 (X-Real-IP: 192.0.2.3, X-Forwarded-For: 192.0.2.4) in session b0ccb89bc6822b5f (error: 0)
 # failJSON: { "time": "2026-12-10T22:00:42", "match": true , "host": "192.0.2.5", "desc": "No space before the session, proxy headers after the address" }
 [10-Dec-2026 21:00:42 +0000]: <015a9d73> Failed login for admin from 192.0.2.5 in session b0ccb89bc6822b60 (error: 0)
+# failJSON: { "time": "2026-12-21T12:00:40", "match": true , "host": "192.0.2.6", "user": "some-user", "desc": "Injecting on X-Forwarded-For (with some data and unmatched parenthesis), see gh-4295" }
+[21-Dec-2026 11:00:40 +0000]: <015a9d71> Failed login for some-user from 192.0.2.6 (X-Forwarded-For: z) in session aaaa (error: 0) from 192.0.2.1 (X-Forwarded-For: w) in session b0ccb89bc6822b5e (error: 0)
