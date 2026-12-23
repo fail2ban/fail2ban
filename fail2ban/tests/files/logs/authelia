@@ -12,6 +12,11 @@ time="2025-06-24T15:47:40+02:00" level=error msg="Unsuccessful Duo authenticatio
 # failJSON: { "match": false }
 time="2025-06-24T15:50:00+02:00" level=info msg="Successful 1FA authentication attempt by user 'example'" method=POST path=/api/firstfactor remote_ip=10.10.10.4
 
+# failJSON: { "time": "2025-06-24T15:47:50", "match": true, "host": "192.0.2.50", "desc": "user-controlled attempt of injection via the username field is blocked at the application level, username becomes empty if user isn't exist" }
+time="2025-06-24T15:47:50+02:00" level=error msg="Unsuccessful 1FA authentication attempt by user ''" method=POST path=/api/secondfactor/totp remote_ip=192.0.2.50
+# failJSON: { "time": "2025-06-24T15:47:51", "match": true, "host": "192.0.2.51", "desc": "single quote in valid username" }
+time="2025-06-24T15:47:51+02:00" level=error msg="Unsuccessful 1FA authentication attempt by user 'o'connor'" method=POST path=/api/secondfactor/totp remote_ip=192.0.2.51
+
 # Authelia authentication log samples (JSON format)
 # filterOptions: [{"logtype": "json"}]
 
@@ -23,6 +28,11 @@ time="2025-06-24T15:50:00+02:00" level=info msg="Successful 1FA authentication a
 
 # failJSON: { "time": "2025-06-24T15:49:10", "match": true, "host": "192.168.1.100" }
 {"level":"error","remote_ip":"192.168.1.100","msg":"Unsuccessful WebAuthn authentication attempt by user 'alice'","time":"2025-06-24T15:49:10+02:00"}
+
+# failJSON: { "time": "2025-06-24T15:49:50", "match": true, "host": "192.0.2.50", "desc": "user-controlled attempt of injection via the username field is blocked at the application level, username becomes empty if user isn't exist" }
+{"error":"authentication failed","level":"error","method":"POST","msg":"Unsuccessful 1FA authentication attempt by user ''","path":"/api/secondfactor/totp","remote_ip":"192.0.2.50","time":"2025-06-24T15:49:50+02:00"}
+# failJSON: { "time": "2025-06-24T15:49:51", "match": true, "host": "192.0.2.51", "desc": "single quote in valid username" }
+{"error":"authentication failed","level":"error","method":"POST","msg":"Unsuccessful 1FA authentication attempt by user 'o'connor'","path":"/api/secondfactor/totp","remote_ip":"192.0.2.51","time":"2025-06-24T15:49:51+02:00"}
 
 # a successful JSON login must not match
 # failJSON: { "match": false }
