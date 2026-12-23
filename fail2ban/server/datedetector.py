@@ -504,8 +504,12 @@ class DateDetector(object):
 						logSys.log(logLevel, "  got time %f for %r using template %s",
 							date[0], date[1].group(1), template.name)
 					return date
-			except ValueError:
-				pass
+			except ValueError as e:
+				if logSys.getEffectiveLevel() <= logLevel: # pragma: no cover - heavy debug
+					logSys.log(logLevel, "  failed to match using template %s: %s",
+						template.name, e)
+			except Exception as e: # pragma: no cover
+				logSys.error("  failed to match using template %s: %s", template.name, e)
 		return None
 
 	def _reorderTemplate(self, num):

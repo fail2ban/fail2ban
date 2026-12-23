@@ -153,7 +153,7 @@ def validateTimeZone(tz):
 		return None
 	m = FIXED_OFFSET_TZ_RE.match(tz)
 	if m is None:
-		raise ValueError("Unknown or unsupported time zone: %r" % tz)
+		raise ValueError("Unknown or unsupported time zone: %r" % (tz,))
 	tz = m.groups()
 	return zone2offset(tz, 0)
 
@@ -173,18 +173,21 @@ def zone2offset(tz, dt):
 		return tz
 	if isinstance(tz, str):
 		return validateTimeZone(tz)
-	tz, tzo = tz
-	if tzo is None or tzo == '': # without offset
-		return TZ_ABBR_OFFS[tz]
-	if len(tzo) <= 3: # short tzo (hh only)
-		# [+-]hh --> [+-]hh*60
-		return TZ_ABBR_OFFS[tz] + int(tzo)*60
-	if tzo[3] != ':':
-		# [+-]hhmm --> [+-]1 * (hh*60 + mm)
-		return TZ_ABBR_OFFS[tz] + (-1 if tzo[0] == '-' else 1) * (int(tzo[1:3])*60 + int(tzo[3:5]))
-	else:
-		# [+-]hh:mm --> [+-]1 * (hh*60 + mm)
-		return TZ_ABBR_OFFS[tz] + (-1 if tzo[0] == '-' else 1) * (int(tzo[1:3])*60 + int(tzo[4:6]))
+	tzn, tzo = tz
+	try:
+		if tzo is None or tzo == '': # without offset
+			return TZ_ABBR_OFFS[tzn]
+		if len(tzo) <= 3: # short tzo (hh only)
+			# [+-]hh --> [+-]hh*60
+			return TZ_ABBR_OFFS[tzn] + int(tzo)*60
+		if tzo[3] != ':':
+			# [+-]hhmm --> [+-]1 * (hh*60 + mm)
+			return TZ_ABBR_OFFS[tzn] + (-1 if tzo[0] == '-' else 1) * (int(tzo[1:3])*60 + int(tzo[3:5]))
+		else:
+			# [+-]hh:mm --> [+-]1 * (hh*60 + mm)
+			return TZ_ABBR_OFFS[tzn] + (-1 if tzo[0] == '-' else 1) * (int(tzo[1:3])*60 + int(tzo[4:6]))
+	except Exception: # pragma: no cover
+		raise ValueError("Unknown or unsupported time zone: %r" % (tz,))
 
 def reGroupDictStrptime(found_dict, msec=False, default_tz=None):
 	"""Return time from dictionary of strptime fields

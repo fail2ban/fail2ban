@@ -140,6 +140,10 @@ class DateDetectorTest(LogCaptureTestCase):
 		self.assertEqual(datelog, dateUnix)
 		self.assertEqual(matchlog.group(1), 'Jan 23 21:59:59')
 
+	def testGetTimeWithInvalidTZ(self):
+		# no match, but also don't error:
+		self.assertEqual(self.datedetector.getTime("XYZ Jan 01 12:00:00"), None)
+
 	def testDefaultTimeZone(self):
 		# use special date-pattern (with %Exz), because %z currently does not supported 
 		# zone abbreviations except Z|UTC|GMT.
