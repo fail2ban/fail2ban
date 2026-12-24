@@ -1,0 +1,11 @@
+# failJSON: { "time": "2024-03-18T10:37:51", "match": true , "host": "192.0.2.10", "user": "admin" }
+[2024-03-18 10:37:51.421 +01:00] [WRN] [18] Jellyfin.Server.Implementations.Users.UserManager: Authentication request for "admin" has been denied (IP: "192.0.2.10").
+
+# failJSON: { "time": "2024-03-18T10:38:02", "match": true , "host": "2001:db8::1", "user": "john doe" }
+[2024-03-18 10:38:02.007 +01:00] [WRN] [22] Jellyfin.Server.Implementations.Users.UserManager: Authentication request for "john doe" has been denied (IP: "2001:db8::1").
+
+# failJSON: { "time": "2024-03-18T10:38:05", "match": false }
+[2024-03-18 10:38:05.100 +01:00] [INF] [22] Jellyfin.Api.Auth.CustomAuthenticationHandler: Authentication succeeded for "admin" (IP: "192.0.2.10").
+
+# failJSON: { "time": "2024-03-18T10:38:09", "match": false }
+[2024-03-18 10:38:09.300 +01:00] [WRN] [30] Jellyfin.Server.Implementations.Users.UserManager: Authentication request for "admin" has been denied (IP: "").
