@@ -21,6 +21,7 @@ import os
 import threading
 import unittest
 import re
+import smtplib
 import sys
 import types
 import importlib
@@ -113,6 +114,27 @@ class _SMTPActionTestCase():
 		self.assertTrue("From: %s <%s>" %
 			(self.action.fromname, self.action.fromaddr) in self.smtpd.data)
 		self.assertEqual(set(self.smtpd.rcpttos), set(["test@example.com", "test2@example.com"]))
+
+	def testHostWithoutPort(self):
+		connected = []
+		class SMTPStub(object):
+			def __init__(self, host, port):
+				connected.append((host, port))
+			def connect(self, host, port):
+				return (220, b"")
+			def sendmail(self, *args):
+				return {}
+			def quit(self):
+				return (221, b"")
+		self.action.host = "localhost"
+		self.action.ssl = False
+		orgSMTP, smtplib.SMTP = smtplib.SMTP, SMTPStub
+		try:
+			self.action.start()
+		finally:
+			smtplib.SMTP = orgSMTP
+		self.assertEqual(connected, [("localhost", 25)])
+
 
 try:
 	import smtpd
