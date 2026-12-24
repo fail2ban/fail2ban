@@ -159,7 +159,8 @@ class SMTPAction(ActionBase):
 		msg['To'] = self.toaddr
 		msg['Date'] = formatdate()
 
-		smtp_host, smtp_port = self.host.split(':')
+		smtp_host, _, smtp_port = self.host.partition(':')
+		smtp_port = smtp_port or smtplib.SMTP_PORT
 		smtp = smtplib.SMTP(host=smtp_host, port=smtp_port)
 		try:
 			r = smtp.connect(host=smtp_host, port=smtp_port)
