@@ -1,0 +1,11 @@
+# failJSON: { "time": "2026-12-21T01:02:03", "match": true , "host": "192.0.2.10", "user": "admin" }
+2026/12/21 01:02:03 routers/web/auth/auth.go:410:SignInPost() [I] Failed authentication attempt for admin from 192.0.2.10:54321: user does not exist [uid: 0, ]
+
+# failJSON: { "time": "2026-12-21T01:02:04", "match": true , "host": "192.0.2.11", "user": "alice" }
+2026/12/21 01:02:04 ...ers/web/auth/auth.go:410:SignInPost() [I] Failed authentication attempt for alice from 192.0.2.11:40022: invalid credentials [uid: 7, ]
+
+# failJSON: { "time": "2026-12-21T01:02:05", "match": true , "host": "2001:db8::1", "user": "root" }
+2026/12/21 01:02:05 routers/web/auth/auth.go:410:SignInPost() [I] Failed authentication attempt for root from [2001:db8::1]:51234: user does not exist [uid: 0, ]
+
+# failJSON: { "time": "2026-12-21T01:02:06", "match": false }
+2026/12/21 01:02:06 routers/web/auth/auth.go:350:handleSignIn() [I] Successful sign-in for admin from 192.0.2.10:54321
