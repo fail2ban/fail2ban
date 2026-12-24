@@ -32,6 +32,9 @@ ver. 1.1.2-dev-1 (20??/??/??) - development nightly edition
   is detected now without relying on `IN_IGNORED` (not sent there for a watched file) (gh-4250)
 * `filter.d/postfix.conf` - monitor all Postfix instances in `system-postfix.slice` with the systemd backend (gh-4008)
 * `filter.d/nginx-botsearch.conf` - error-log regex extended with support of journal format (gh-3732)
+* `filter.d/grafana.conf` - match failed logins of Grafana 8.4 and newer: `t=` follows the logger fields and has
+  fractional seconds, `traceID` follows `remote_addr`, and since Grafana 10 the message is the HTTP status
+  (e. g. `msg=Unauthorized`) with the reason `[password-auth.failed]` in `error`; such lines were not matched (gh-3347)
 * `filter.d/roundcube-auth.conf` - match failed logins of Roundcube 1.6 with proxy headers (e. g. `(X-Forwarded-For: ...)`)
   logged between the address and the session id, such lines were not matched (gh-4293)
 * `filter.d/apache-noscript.conf` - match a request for the `cgi-bin` directory itself (no script name after it),

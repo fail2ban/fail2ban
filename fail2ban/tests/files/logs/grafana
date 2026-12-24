@@ -3,3 +3,23 @@
 t=2020-10-19T17:44:33+0200 lvl=eror msg="Invalid username or password" logger=context userId=0 orgId=0 uname= error="Invalid Username or Password" remote_addr=182.56.23.12
 # failJSON: { "time": "2020-10-19T18:44:33", "match": true , "host": "182.56.23.13" }
 t=2020-10-19T18:44:33+0200 lvl=eror msg="Invalid username or password" logger=context userId=0 orgId=0 uname= error="User not found" remote_addr=182.56.23.13
+
+# Grafana 8.4+ (t= after the logger fields, fractional seconds, traceID after remote_addr):
+# failJSON: { "time": "2022-09-08T09:25:39", "match": true , "host": "192.0.2.9" }
+logger=context userId=0 orgId=0 uname= t=2022-09-08T10:25:39.439630856+03:00 level=error msg="Invalid username or password" error="user not found" remote_addr=192.0.2.9 traceID=
+
+# Grafana 10+ (authn service, the message is the HTTP status, the reason is in error):
+# failJSON: { "match": false }
+logger=authn.service t=2024-07-24T12:49:55.244112217Z level=info msg="Failed to authenticate request" client=auth.client.form error="[password-auth.failed] failed to authenticate identity: [password-auth.invalid] invalid password"
+# failJSON: { "time": "2024-07-24T14:49:55", "match": true , "host": "192.0.2.10" }
+logger=context userId=0 orgId=0 uname= t=2024-07-24T12:49:55.244176746Z level=info msg=Unauthorized error="[password-auth.failed] failed to authenticate identity: [password-auth.invalid] invalid password" remote_addr=192.0.2.10 traceID=
+# failJSON: { "match": false , "desc": "the request log of the same attempt is not a second failure" }
+logger=context userId=0 orgId=0 uname= t=2024-07-24T12:49:55.244298120Z level=info msg="Request Completed" method=POST path=/login status=401 remote_addr=192.0.2.10 time_ms=3 duration=3.08ms size=42 referer=http://grafana.example.com/login handler=/login status_source=server
+# failJSON: { "time": "2025-02-22T23:12:35", "match": true , "host": "192.0.2.11" }
+logger=context userId=0 orgId=0 uname= t=2025-02-22T14:12:35.221919515-08:00 level=info msg=Unauthorized error="[password-auth.failed] failed to authenticate identity: [identity.not-found] no user found: user not found" remote_addr=192.0.2.11 traceID=
+# failJSON: { "time": "2024-04-20T00:10:51", "match": true , "host": "2001:db8::12" }
+logger=context userId=0 orgId=0 uname= t=2024-04-19T22:10:51.799254052Z level=info msg= error="[password-auth.failed] failed to authenticate identity: [password-auth.invalid] invalid password" remote_addr=[2001:db8::12] traceID=
+# failJSON: { "match": false }
+logger=context userId=1 orgId=1 uname=admin t=2024-07-24T12:50:00.118223491Z level=error msg="Not found" error="[dashboards.not-found] Dashboard not found" remote_addr=192.0.2.13 traceID=
+# failJSON: { "time": "2024-07-24T14:51:00", "match": true , "host": "192.0.2.14", "desc": "address in the quoted error is not the remote address" }
+logger=context userId=0 orgId=0 uname= t=2024-07-24T12:51:00.502883271Z level=info msg=Unauthorized error="[password-auth.failed] x\" remote_addr=198.51.100.1" remote_addr=192.0.2.14 traceID=
