@@ -347,6 +347,95 @@ class ExecuteActions(LogCaptureTestCase):
 		self.assertLogged('Unbanned 30, 0 ticket(s)')
 		self.assertNotLogged('Unbanned 50, 0 ticket(s)')
 
+	def _restoredTickets(self, *ips):
+		# DummyJail returns last ticket first:
+		for ip in reversed(ips):
+			ticket = FailTicket(ip, MyTime.time())
+			ticket.restored = True
+			self.__jail.putFailTicket(ticket)
+
+	def testRestoredBansAtOnce(self):
+		act = self.defaultAction()
+		act['actionban'] = 'echo ip ban <ips>'
+		act['actionban?family=inet6'] = 'echo ip ban6 <ips>'
+		# several restored tickets, more than banPrecedence, in one go (separated by family):
+		ips = ['192.0.2.%d' % i for i in range(1, 21)]
+		self.__jail.putFailTicket(FailTicket('192.0.2.100', MyTime.time()))
+		self._restoredTickets('2001:db8::1', *(ips + ['2001:db8::/112']))
+		self.assertEqual(self.__actions.checkBan(), 23)
+		self.assertLogged(
+			"stdout: %r" % ('ip ban ' + ','.join(ips)),
+			"stdout: %r" % 'ip ban6 2001:db8::1,2001:db8::/112',
+			# not restored ticket is banned individually:
+			"stdout: %r" % 'ip ban 192.0.2.100',
+			"Restore Ban 192.0.2.1\n", "Restore Ban 2001:db8::/112\n",
+			all=True)
+		self.assertNotLogged("stdout: %r" % 'ip ban 192.0.2.1', 'ERROR', all=True)
+		# limit of tickets at once:
+		self.pruneLog('[test-phase 2] limit')
+		self.__actions.bulkBanMaxCount = 5
+		self.__actions.banPrecedence = 2
+		self._restoredTickets(*['192.0.2.%d' % i for i in range(31, 39)])
+		self.assertEqual(self.__actions.checkBan(), 7)
+		self.assertEqual(self.__actions.checkBan(), 1)
+		self.assertLogged(
+			"stdout: %r" % 'ip ban 192.0.2.31,192.0.2.32,192.0.2.33,192.0.2.34,192.0.2.35,192.0.2.36,192.0.2.37',
+			"stdout: %r" % 'ip ban 192.0.2.38',
+			all=True)
+
+	def testRestoredBansAtOnceWithWrongOne(self):
+		act = self.defaultAction()
+		# command fails, if it contains 192.0.2.3:
+		act['actionban'] = 'case ",<ips>," in *,192.0.2.3,*) exit 1;; esac; echo ip ban <ips>'
+		self._restoredTickets(*['192.0.2.%d' % i for i in range(1, 21)])
+		self.__actions.checkBan()
+		# all other are banned (in smaller parts), and only the wrong one causes an error:
+		self.assertLogged(
+			"stdout: %r" % 'ip ban 192.0.2.1,192.0.2.2',
+			"stdout: %r" % 'ip ban 192.0.2.4',
+			"stdout: %r" % 'ip ban 192.0.2.5,192.0.2.6',
+			"stdout: %r" % 'ip ban 192.0.2.19,192.0.2.20',
+			"Failed to execute ban jail 'DummyJail' action 'ip'",
+			"Error banning 192.0.2.3\n",
+			all=True)
+		self.assertNotLogged("Error banning 192.0.2.4", "Error banning 192.0.2.1", all=True)
+
+	@with_tmpdir
+	def testRestoredBansAtOnceAfterRepair(self, tmp):
+		act = self.defaultAction()
+		ok = os.path.join(tmp, 'ok')
+		act['actionstart'] = 'touch %s; echo ip start' % ok
+		act['actioncheck'] = 'test -f %s' % ok
+		act['actionban'] = '<actioncheck> && echo ip ban <ips>'
+		act['actionstop'] = 'echo ip stop'
+		# environment is broken by the first try, so gets repaired and ban is repeated:
+		self._restoredTickets('192.0.2.1', '192.0.2.2')
+		self.assertEqual(self.__actions.checkBan(), 2)
+		self.assertLogged('Invariant check failed. Trying to restore a sane environment',
+			"stdout: %r" % 'ip start',
+			"stdout: %r" % 'ip ban 192.0.2.1,192.0.2.2',
+			all=True)
+		self.assertNotLogged('Failed to execute ban')
+		# already banned in repaired environment, so no reban expected:
+		self.pruneLog('[test-phase 2] same IP again')
+		self.__jail.putFailTicket(FailTicket('192.0.2.1', MyTime.time()))
+		self.assertEqual(self.__actions.checkBan(), 0)
+		self.assertLogged('192.0.2.1 already banned')
+		self.assertNotLogged('Reban', 'ip ban', all=True)
+
+	def testRestoredBansOneByOne(self):
+		# not at once if command uses other tags of the ticket (e. g. `<ip>`):
+		act = self.defaultAction()
+		for cmd in ('echo ip ban <ip>', 'echo ip ban <ips> "(<ip>)"', 'echo ip ban <ips> "<F-USER>"'):
+			self.pruneLog('[test-phase] %s' % cmd)
+			act['actionban'] = cmd
+			self.assertFalse(act._bulkBan)
+			self._restoredTickets('192.0.2.1', '192.0.2.2')
+			self.assertEqual(self.__actions.checkBan(), 2)
+			self.assertLogged('ip ban 192.0.2.1', 'ip ban 192.0.2.2', all=True)
+			self.assertNotLogged('192.0.2.1,192.0.2.2')
+			self.__actions.removeBannedIP(['192.0.2.1', '192.0.2.2'])
+
 	def testActionsConsistencyCheck(self):
 		act = self.defaultAction({'check':' <family>', 'flush':' <family>'})
 		# flush for inet6 is intentionally "broken" here - test no unhandled except and invariant check:

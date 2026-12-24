@@ -1328,7 +1328,14 @@ class ServerConfigReaderTests(LogCaptureTestCase):
 				self.assertEqual(ret, 0)
 			# test executing action commands:
 			self._testExecActions(server)
-
+			# actions able to ban several IPs at once (derived actions with own actionban are not):
+			action = server._Server__jails['j-'+act].actions[act]
+			if act in ('iptables', 'iptables-allports', 'iptables-multiport', 'iptables-new',
+				'nftables', 'nftables-allports', 'nftables-multiport'
+			):
+				self.assertTrue(action._bulkBan, act)
+			else:
+				self.assertFalse(getattr(action, '_bulkBan', False), act)
 
 	def testCheckStockCommandActions(self):
 		unittest.F2B.SkipIfCfgMissing(stock=True)

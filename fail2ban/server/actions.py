@@ -88,6 +88,8 @@ class Actions(JailThread, Mapping):
 		self.banPrecedence = 10
 		## Max count of outdated tickets to unban per each __checkUnBan operation:
 		self.unbanMaxCount = self.banPrecedence * 2
+		## Max count of restored tickets to ban at once (if supported by action, see tag `<ips>`):
+		self.bulkBanMaxCount = 1000
 
 	@staticmethod
 	def _load_python_module(pythonModule):
@@ -381,6 +383,7 @@ class Actions(JailThread, Mapping):
 
 		AI_DICT = {
 			"ip":				lambda self: self.__ticket.getIP(),
+			"ips":			lambda self: self['ip'],
 			"family":   lambda self: self['ip'].familyStr,
 			"ip-rev":		lambda self: self['ip'].getPTR(''),
 			"ip-host":	lambda self: self['ip'].getHost(),
@@ -476,14 +479,49 @@ class Actions(JailThread, Mapping):
 		return aInfo
 
 	def __getFailTickets(self, count=100):
-		"""Generator to get maximal count failure tickets from fail-manager."""
+		"""Generator to get maximal count failure tickets from fail-manager.
+
+		Restored tickets are not counted (up to bulkBanMaxCount), if all actions can ban them at once.
+		"""
+		bulk = self.bulkBanMaxCount if all(
+			getattr(action, 'norestored', False) or getattr(action, '_bulkBan', False)
+			for action in self._actions.values()) else 0
 		cnt = 0
 		while cnt < count:
 			ticket = self._jail.getFailTicket()
 			if not ticket:
 				break
 			yield ticket
-			cnt += 1
+			if bulk and ticket.restored:
+				bulk -= 1
+			else:
+				cnt += 1
+
+	def __execBan(self, name, action, aInfos):
+		"""Execute ban of single ticket or of several restored tickets (of the same family) at once.
+
+		If that fails for several tickets, repeats it in smaller parts (up to single ticket), so only the wrong ones
+		remain unbanned.
+		"""
+		aInfo = aInfos[0]
+		try:
+			if len(aInfos) > 1:
+				ips = ','.join([str(ai['ip']) for ai in aInfos])
+				action.ban({'ip': ips, 'ips': ips, 'family': aInfo['family']})
+				return
+			if not aInfo.immutable: aInfo.reset()
+			action.ban(aInfo)
+		except Exception as e:
+			if len(aInfos) > 1:
+				n = (len(aInfos) + 9) // 10
+				for i in range(0, len(aInfos), n):
+					self.__execBan(name, action, aInfos[i:i+n])
+				return
+			logSys.error(
+				"Failed to execute ban jail '%s' action '%s' "
+				"info '%r': %s",
+				self._jail.name, name, aInfo, e,
+				exc_info=logSys.getEffectiveLevel()<=logging.DEBUG)
 
 	def __checkBan(self, tickets=None):
 		"""Check for IP address to ban.
@@ -500,6 +538,7 @@ class Actions(JailThread, Mapping):
 		if not tickets:
 			tickets = self.__getFailTickets(self.banPrecedence)
 		rebanacts = None
+		bulk, bulkTickets = {}, []
 		for ticket in tickets:
 
 			bTicket = BanTicket.wrap(ticket)
@@ -515,17 +554,16 @@ class Actions(JailThread, Mapping):
 				logSys.notice("[%s] %sBan %s", self._jail.name, ('' if not bTicket.restored else 'Restore '), ip)
 				# do actions :
 				for name, action in self._actions.items():
-					try:
-						if bTicket.restored and getattr(action, 'norestored', False):
+					if bTicket.restored:
+						if getattr(action, 'norestored', False):
 							continue
-						if not aInfo.immutable: aInfo.reset()
-						action.ban(aInfo)
-					except Exception as e:
-						logSys.error(
-							"Failed to execute ban jail '%s' action '%s' "
-							"info '%r': %s",
-							self._jail.name, name, aInfo, e,
-							exc_info=logSys.getEffectiveLevel()<=logging.DEBUG)
+						# restored tickets will be banned at once (below), if action supports it:
+						family = getattr(bTicket.getIP(), 'familyStr', None)
+						if family and getattr(action, '_bulkBan', False):
+							bulk.setdefault((name, family), (action, []))[1].append(aInfo)
+							bulkTickets.append(bTicket)
+							continue
+					self.__execBan(name, action, [aInfo])
 				# after all actions are processed set banned flag:
 				bTicket.banned = True
 				if self.banEpoch: # be sure tickets always have the same ban epoch (default 0):
@@ -565,6 +603,11 @@ class Actions(JailThread, Mapping):
 					cnt += self.__reBan(bTicket)
 			# add ban to database moved to observer (should previously check not already banned 
 			# and increase ticket time if "bantime.increment" set)
+		for (name, _), (action, aInfos) in bulk.items():
+			self.__execBan(name, action, aInfos)
+		if self.banEpoch: # could be increased by ban above (if action was repaired):
+			for bTicket in bulkTickets:
+				bTicket.banEpoch = self.banEpoch
 		if cnt:
 			logSys.debug("Banned %s / %s, %s ticket(s) in %r", cnt, 
 				self.banManager.getBanTotal(), self.banManager.size(), self._jail.name)
