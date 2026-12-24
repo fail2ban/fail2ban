@@ -1,0 +1,14 @@
+# failJSON: { "time": "2026-12-21T01:02:03", "match": true , "host": "192.0.2.5", "user": "postgres" }
+2026-12-21 01:02:03.123 [1234] postgres@postgres 192.0.2.5(51234) FATAL:  password authentication failed for user "postgres"
+
+# failJSON: { "time": "2026-12-21T01:02:04", "match": true , "host": "2001:db8::5", "user": "app" }
+2026-12-21 01:02:04.456 [1235] app@appdb 2001:db8::5(40022) FATAL:  password authentication failed for user "app"
+
+# failJSON: { "time": "2026-12-21T01:02:05", "match": true , "host": "192.0.2.6", "user": "admin" }
+2026-12-21 01:02:05.789 [1236] FATAL:  no pg_hba.conf entry for host "192.0.2.6", user "admin", database "postgres", no encryption
+
+# failJSON: { "time": "2026-12-21T01:02:06", "match": true , "host": "192.0.2.7", "user": "scott" }
+2026-12-21 01:02:06.000 [1237] scott@db 192.0.2.7(5555) FATAL:  SCRAM authentication failed for user "scott"
+
+# failJSON: { "time": "2026-12-21T01:02:07", "match": false }
+2026-12-21 01:02:07.000 [1238] postgres@postgres 192.0.2.5(51235) LOG:  connection authorized: user=postgres database=postgres
