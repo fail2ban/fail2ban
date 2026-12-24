@@ -38,6 +38,9 @@ ver. 1.1.2-dev-1 (20??/??/??) - development nightly edition
   the `cgi-bin` alternative required a following path segment so `/cgi-bin/` and `/cgi-bin` were not matched (gh-4217)
 * `filter.d/apache-modsecurity.conf` - avoid catastrophic backtracking on bracketed fields in non-matching lines
 * sockets passed via `systemd` socket activation (`sd_listen_fds(3)`) are not shut down or removed anymore (gh-4225)
+* `action.d/ufw.conf` - `kill-mode=conntrack` does not fail anymore if the banned IP has no connections to kill
+  (`conntrack -D` exits with 1 if no flow entries were deleted), other errors of conntrack are still reported;
+  a failed `ufw` command is also reported now if `kill-mode` is set (its exit code was masked by the kill command) (gh-4125)
 * `paths-*.conf`: add default banactions for several includes depending on default net-filter for distribution (gh-4224, gh-4229):
   `paths-arch.conf`, `paths-fedora.conf`, `paths-opensuse.conf` - nftables, `paths-freebsd.conf`, `paths-osx.conf ` - pf;
 

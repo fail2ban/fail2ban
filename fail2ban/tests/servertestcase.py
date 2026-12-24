@@ -1329,6 +1329,42 @@ class ServerConfigReaderTests(LogCaptureTestCase):
 			# test executing action commands:
 			self._testExecActions(server)
 
+	def testUfwKillConntrack(self):
+		unittest.F2B.SkipIfCfgMissing(stock=True)
+		server = TestServer()
+		transm = server._Server__transm
+		for cmd in self.getDefaultJailStream('j-ufw-ct', 'ufw[kill-mode=conntrack]'):
+			ret, res = transm.proceed(cmd)
+			self.assertEqual(ret, 0)
+		action = server._Server__jails['j-ufw-ct'].actions['ufw']
+		aInfo = self._testActionInfos()['ipv4']
+		def _ban(conntrack, ufw=':'):
+			# execute the real action with stubs of ufw and conntrack (shell functions):
+			def _executeCmd(realCmd, timeout=60):
+				realCmd = 'ufw() { %s; }; conntrack() { %s; }\n%s' % (ufw, conntrack, realCmd)
+				return _actions.CommandAction.executeCmd(realCmd, timeout=timeout)
+			action.executeCmd = _executeCmd
+			self.pruneLog()
+			action.ban(aInfo)
+		# no connection to kill - conntrack exits with 1 (gh-4125), but it is not an error:
+		_ban('echo "conntrack v1.4.6 (conntrack-tools): 0 flow entries have been deleted." >&2; return 1')
+		self.assertLogged('-- returned successfully 0')
+		self.assertNotLogged('-- stderr:', all=True)
+		_ban('echo "conntrack v1.4.6 (conntrack-tools): 2 flow entries have been deleted." >&2')
+		self.assertLogged('-- returned successfully 0')
+		self.assertNotLogged('-- stderr:', all=True)
+		# other errors of conntrack are still reported:
+		self.assertRaises(RuntimeError, _ban,
+			'echo "conntrack v1.4.6 (conntrack-tools): Operation failed: Operation not permitted" >&2; return 1')
+		self.assertLogged('Operation not permitted', '-- returned 1', all=True)
+		self.assertRaises(RuntimeError, _ban, 'return 127')
+		self.assertLogged('-- returned 127')
+		# failed ufw command is reported, also if there is no connection to kill:
+		self.assertRaises(RuntimeError, _ban,
+			'echo "conntrack v1.4.6 (conntrack-tools): 0 flow entries have been deleted." >&2; return 1',
+			ufw='return 3')
+		self.assertLogged('-- returned 3')
+
 
 	def testCheckStockCommandActions(self):
 		unittest.F2B.SkipIfCfgMissing(stock=True)
