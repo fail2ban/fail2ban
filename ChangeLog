@@ -11,6 +11,10 @@ ver. 1.1.2-dev-1 (20??/??/??) - development nightly edition
 -----------
 
 ### Fixes
+* date without year or without date (time only): the assumed year and day are determined from the current time
+  in the time zone of the log line (`logtimezone` or zone in the line) now, previously the local time of the server was
+  used for that, so such lines could get the date of yesterday or the wrong year (e. g. around midnight or new year),
+  and a line of last year was shifted by one day if its zone offset moved the time over midnight
 * `fail2ban-regex`: option `usedns` specified in filter or jail is applied now (like the jail of fail2ban-server does),
   previously it was ignored and the default `warn` was used, so e. g. by `usedns = no` lines with a host name were
   reported as matched (and resolved), although the jail does not find them; command-line option `--usedns` has precedence

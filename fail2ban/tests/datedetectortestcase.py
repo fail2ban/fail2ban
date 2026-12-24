@@ -27,10 +27,12 @@ __license__ = "GPL"
 import unittest
 import time
 import datetime
+import calendar
 
 from ..server.datedetector import DateDetector
 from ..server import datedetector
 from ..server.datetemplate import DatePatternRegex, DateTemplate
+from ..server.mytime import MyTime
 from .utils import setUpMyTime, tearDownMyTime, LogCaptureTestCase
 from ..helpers import getLogger
 
@@ -192,6 +194,36 @@ class DateDetectorTest(LogCaptureTestCase):
 
 		self.assertRaises(ValueError, setattr, dd, 'default_tz', 'WRONG-TZ')
 		dd.default_tz = None
+
+	def testDefaultTimeZoneAssumedDate(self):
+		# date or year missing in the log line is assumed from "now" in the time zone of the log line
+		# (default TZ or zone in the line), not in the local zone (CET/CEST in our test-framework):
+		dt = datetime.datetime
+		pattTime = '^%ExH:%ExM:%ExS(?: ?%Exz)?'
+		pattNoYear = '^%b %Exd %ExH:%ExM:%ExS(?: ?%Exz)?'
+		for now, patt, tz, log, desired in (
+			# time only - 14 Aug 23:30 CEST (21:30 UTC) is already 15 Aug in UTC+0900:
+			(dt(2005, 8, 14, 21, 30), pattTime, 'UTC+0900', '06:29:00', dt(2005, 8, 14, 21, 29)),
+			(dt(2005, 8, 14, 21, 30), pattTime, None, '06:29:00 +0900', dt(2005, 8, 14, 21, 29)),
+			# time only - a line from a minute ago remains today (no rollover to yesterday):
+			(dt(2005, 8, 14, 10, 0),  pattTime, 'UTC', '09:59:00', dt(2005, 8, 14, 9, 59)),
+			# no year - 31 Dec 23:30 CET (22:30 UTC) is already 1 Jan of next year in UTC+0900:
+			(dt(2005, 12, 31, 22, 30), pattNoYear, 'UTC+0900', 'Jan 01 07:29:00', dt(2005, 12, 31, 22, 29)),
+			# no year, date in the future, so last year - the offset moves the time over midnight:
+			(dt(2005, 8, 14, 10, 0),  pattNoYear, 'UTC+0100', 'Dec 31 00:30:00', dt(2004, 12, 30, 23, 30)),
+			(dt(2005, 8, 14, 10, 0),  pattNoYear, 'UTC-0500', 'Dec 31 23:30:00', dt(2005, 1, 1, 4, 30)),
+			(dt(2005, 8, 14, 10, 0),  pattNoYear, None, 'Dec 31 23:30:00 -0500', dt(2005, 1, 1, 4, 30)),
+			# new year - 1 Jan 00:30 CET (31 Dec 23:30 UTC), line from 31 Dec 23:29 UTC:
+			(dt(2005, 12, 31, 23, 30), pattNoYear, 'UTC', 'Dec 31 23:29:00', dt(2005, 12, 31, 23, 29)),
+		):
+			MyTime.setTime(calendar.timegm(now.utctimetuple()))
+			dd = DateDetector()
+			dd.appendTemplate(patt)
+			dd.default_tz = tz
+			datelog, _ = dd.getTime(log)
+			val = dt.utcfromtimestamp(datelog)
+			self.assertEqual(val, desired,
+					 "wrong date %r != %r by %r with default TZ %r at %r" % (val, desired, log, tz, now))
 
 	def testVariousTimes(self):
 		"""Test detection of various common date/time formats f2b should understand

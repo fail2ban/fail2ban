@@ -189,6 +189,14 @@ def zone2offset(tz, dt):
 	except Exception: # pragma: no cover
 		raise ValueError("Unknown or unsupported time zone: %r" % (tz,))
 
+def _nowInZone(tzoffset):
+	"""Return current time as naive datetime, in the zone with given offset (in minutes),
+	or in local time if the offset is None.
+	"""
+	if tzoffset is None:
+		return MyTime.now()
+	return datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=MyTime.time() + tzoffset * 60)
+
 def reGroupDictStrptime(found_dict, msec=False, default_tz=None):
 	"""Return time from dictionary of strptime fields
 
@@ -281,10 +289,14 @@ def reGroupDictStrptime(found_dict, msec=False, default_tz=None):
 			else:
 				tzoffset = zone2offset(z, 0); # currently offset-based only
 
+	# Correct timezone if not supplied in the log line
+	if tzoffset is None and default_tz is not None:
+		tzoffset = zone2offset(default_tz, None)
+
 	# Fail2Ban will assume it's this year
 	assume_year = False
 	if year is None:
-		if not now: now = MyTime.now()
+		if not now: now = _nowInZone(tzoffset)
 		year = now.year
 		assume_year = True
 	if month is None or day is None:
@@ -305,7 +317,7 @@ def reGroupDictStrptime(found_dict, msec=False, default_tz=None):
 	# Fail2Ban assume today
 	assume_today = False
 	if month is None and day is None:
-		if not now: now = MyTime.now()
+		if not now: now = _nowInZone(tzoffset)
 		month = now.month
 		day = now.day
 		assume_today = True
@@ -313,24 +325,24 @@ def reGroupDictStrptime(found_dict, msec=False, default_tz=None):
 	# Actually create date
 	date_result =  datetime.datetime(
 		year, month, day, hour, minute, second, fraction)
-	# Correct timezone if not supplied in the log linge
-	if tzoffset is None and default_tz is not None:
-		tzoffset = zone2offset(default_tz, date_result)
-	# Add timezone info
-	if tzoffset is not None:
-		date_result -= datetime.timedelta(seconds=tzoffset * 60)
 
+	# Assumed date parts are compared with "now" in the zone of the log line
+	# (before conversion with the offset), so both are in the same frame:
 	if assume_today:
-		if not now: now = MyTime.now()
+		if not now: now = _nowInZone(tzoffset)
 		if date_result > now:
 			# Rollover at midnight, could mean it's yesterday...
 			date_result -= datetime.timedelta(days=1)
 	if assume_year:
-		if not now: now = MyTime.now()
+		if not now: now = _nowInZone(tzoffset)
 		if date_result > now + datetime.timedelta(days=1): # ignore by timezone issues (+24h)
 			# assume last year - also reset month and day as it's not yesterday...
 			date_result = date_result.replace(
 				year=year-1, month=month, day=day)
+
+	# Add timezone info
+	if tzoffset is not None:
+		date_result -= datetime.timedelta(seconds=tzoffset * 60)
 
 	# make time:
 	if tzoffset is not None:
