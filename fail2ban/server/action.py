@@ -514,6 +514,25 @@ class CommandAction(ActionBase):
 		return v
 
 	@property
+	def _bulkBan(self):
+		"""Checks "actionban" is able to ban several IPs at once.
+
+		This is the case if it uses tag `<ips>` and no other tag of the ticket.
+		"""
+		v = self._properties.get('__bulkBan')
+		if v is not None:
+			return v
+		v = True
+		for family in self._families:
+			cmd = self.replaceTag('<actionban>', self._properties,
+				conditional=('family='+family if family else ''), cache=self.__substCache)
+			if set(TAG_CRE.findall(cmd)) - {'family'} != {'ips'}:
+				v = False
+				break
+		self._properties['__bulkBan'] = v
+		return v
+
+	@property
 	def _startOnDemand(self):
 		"""Checks the action depends on family (conditional)"""
 		v = self._properties.get('actionstart_on_demand')

@@ -489,6 +489,9 @@ The following tags are substituted in the actionban, actionunban and actioncheck
 .B ip
 IPv4 or IPv6 IP address to be banned. e.g. 192.168.0.2 or 2001:db8::1
 .TP
+.B ips
+the same as \fBip\fR, but the command accepts several IP addresses of the same family separated by comma, e.g. 192.0.2.1,192.0.2.2. If \fBactionban\fR uses \fBips\fR (and no other tag of the ticket excepting \fBfamily\fR), the bans restored after restart of fail2ban are executed at once instead of one command per IP address.
+.TP
 .B family
 IP address family as a string. e.g. inet4 or inet6
 .TP

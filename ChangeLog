@@ -47,6 +47,10 @@ ver. 1.1.2-dev-1 (20??/??/??) - development nightly edition
 * `filter.d/exim.conf` - several new rules for mode `aggressive` (TLS error, SMTP syntax error, timeouts, rejected commands)
 * `filter.d/gitlab.conf` - `logtype` option `json` adding support for the `application_json.log` format that
   superseded the deprecated `application.log`; default type `file` keeps the previous behaviour (gh-3566, gh-4230)
+* restore of bans after restart is much faster for `nftables` and `iptables` actions - instead of one command per IP
+  restored bans are executed at once, up to 1000 IPs per command (gh-3088);
+  therefore introduced new action tag `<ips>` (one or several IPs of the same family separated by comma), any action using it
+  in `actionban` (and no other tag of the ticket) does it too; actions with `<ip>` are executed for each IP as before
 
 
 ver. 1.1.1 (2026/08/15) - triple-one-win
