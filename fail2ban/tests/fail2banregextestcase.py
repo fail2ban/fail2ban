@@ -179,6 +179,17 @@ class Fail2banRegexTest(LogCaptureTestCase):
 		))
 		self.assertLogged('Lines: 1 lines, 0 ignored, 0 matched, 1 missed')
 
+	def testMaxLinesDoesNotLimitOutput(self):
+		# --maxlines is the buffer size of the filter, it must not restrict lines printed:
+		self.assertTrue(_test_exec(
+			"--maxlines", "1",
+			STR_00,
+			r"XYZ from <HOST>$"
+		))
+		self.assertLogged('Lines: 1 lines, 0 ignored, 0 matched, 1 missed')
+		self.assertLogged(STR_00)
+		self.assertNotLogged('too many to print')
+
 	def testDirectIgnored(self):
 		self.assertTrue(_test_exec(
 			"--print-all-ignored",
