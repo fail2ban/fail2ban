@@ -262,10 +262,10 @@ class Fail2banRegex(object):
 		self._time_elapsed = None
 		self._line_stats = LineStats(opts)
 
+		# limit of lines to print, independent of --maxlines (buffer size of the filter):
+		self._maxlines = 20
 		if opts.maxlines:
 			self.setMaxLines(opts.maxlines)
-		else:
-			self._maxlines = 20
 		if opts.journalmatch is not None:
 			self.setJournalMatch(shlex.split(opts.journalmatch))
 		if opts.timezone:

@@ -11,6 +11,8 @@ ver. 1.1.2-dev-1 (20??/??/??) - development nightly edition
 -----------
 
 ### Fixes
+* `fail2ban-regex`: option `-L` / `--maxlines` (lines buffered by the filter) does not limit the printed lines anymore,
+  e. g. by `--maxlines 1` a single missed line was reported as "too many to print"
 * `fail2ban-regex`: option `usedns` specified in filter or jail is applied now (like the jail of fail2ban-server does),
   previously it was ignored and the default `warn` was used, so e. g. by `usedns = no` lines with a host name were
   reported as matched (and resolved), although the jail does not find them; command-line option `--usedns` has precedence
