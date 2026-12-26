@@ -1094,6 +1094,25 @@ class LogFileMonitor(LogCaptureTestCase):
 		#_assert_correct_last_attempt(self, self.filter, GetFailures.FAILURES_01)
 		self.assertEqual(self.filter.failManager.getFailTotal(), 3)
 
+	def testNewChangeViaGetFailures_moveEmpty(self):
+		# speedup search using exact date pattern:
+		self.filter.setDatePattern(r'^(?:%a )?%b %d %H:%M:%S(?:\.%f)?(?: %ExY)?')
+		#
+		# if the file is rotated while it is still empty
+		self.file.close()
+		self.filter.getFailures(self.name)
+		os.rename(self.name, self.name + '.bak')
+		open(self.name, 'w').close()
+		self.filter.getFailures(self.name)
+		# first lines of new file:
+		_copy_lines_between_files(GetFailures.FILENAME_01, self.name, n=14).close()
+		self.filter.getFailures(self.name)
+		self.assertEqual(self.filter.failManager.getFailTotal(), 2)
+		# next lines only (don't read the first lines again):
+		_copy_lines_between_files(GetFailures.FILENAME_01, self.name, skip=14, n=1).close()
+		self.filter.getFailures(self.name)
+		self.assertEqual(self.filter.failManager.getFailTotal(), 3)
+
 
 class CommonMonitorTestCase(unittest.TestCase):
 

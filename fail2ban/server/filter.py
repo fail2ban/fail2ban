@@ -1424,7 +1424,7 @@ class FileContainer:
 				myHash = self.__hash
 			# Compare size, hash and inode
 			if rotflg or myHash != self.__hash:
-				if self.__hash != '':
+				if rotflg or self.__hash != '':
 					logSys.log(logging.MSG, "Log rotation detected for %s, reason: %r", self.__filename,
 						(stats.st_size, self.__pos, stats.st_ino, self.__ino, myHash, self.__hash))
 					self.__ino = stats.st_ino
