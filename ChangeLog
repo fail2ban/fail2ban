@@ -47,6 +47,8 @@ ver. 1.1.2-dev-1 (20??/??/??) - development nightly edition
 * `filter.d/exim.conf` - several new rules for mode `aggressive` (TLS error, SMTP syntax error, timeouts, rejected commands)
 * `filter.d/gitlab.conf` - `logtype` option `json` adding support for the `application_json.log` format that
   superseded the deprecated `application.log`; default type `file` keeps the previous behaviour (gh-3566, gh-4230)
+* `filter.d/keycloak.conf` - new filter and jail for failed Keycloak logins (event `LOGIN_ERROR`, quoted and unquoted log formats);
+  mode `aggressive` additionally matches wrong one-time codes and temporarily locked or disabled accounts
 
 
 ver. 1.1.1 (2026/08/15) - triple-one-win
