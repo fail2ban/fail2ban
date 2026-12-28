@@ -1,0 +1,31 @@
+# failJSON: { "time": "2024-05-13T10:21:44", "match": true , "host": "192.0.2.10", "user": "admin" }
+2024-05-13 10:21:44,123 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="master", clientId="security-admin-console", userId="null", ipAddress="192.0.2.10", error="invalid_user_credentials", auth_method="openid-connect", auth_type="code", redirect_uri="https://sso.example.com/admin/master/console/", code_id="4b2e0a1c-6f1d-4e60-9d3a-0d6a7a1a9c11", username="admin"
+
+# failJSON: { "time": "2024-05-13T10:22:01", "match": true , "host": "2001:db8::1", "user": "john.doe@example.com" }
+2024-05-13 10:22:01,456 WARN  [org.keycloak.events] (executor-thread-7) type="LOGIN_ERROR", realmId="corp", clientId="webapp", userId="null", ipAddress="2001:db8::1", error="user_not_found", auth_method="openid-connect", auth_type="code", redirect_uri="https://app.example.com/*", code_id="a1", username="john.doe@example.com"
+
+# failJSON: { "time": "2024-05-13T10:22:30", "match": true , "host": "192.0.2.77", "user": "bob" }
+2024-05-13 10:22:30,001 WARN  [org.keycloak.events] (default task-1) type=LOGIN_ERROR, realmId=master, clientId=account, userId=null, ipAddress=192.0.2.77, error=invalid_user_credentials, auth_method=openid-connect, auth_type=code, redirect_uri=http://localhost:8080/auth/realms/master/account/login-redirect, code_id=0c, username=bob
+
+# failJSON: { "time": "2024-05-13T10:23:00", "match": true , "host": "192.0.2.10", "user": "alice" }
+2024-05-13 10:23:00,222 WARN  [org.keycloak.events] (executor-thread-2) type="LOGIN_ERROR", realmId="master", clientId="account", userId="5f1b", ipAddress="192.0.2.10", error="invalid_user_credentials", username="alice"
+
+# failJSON: { "time": "2024-05-13T10:24:00", "match": false }
+2024-05-13 10:24:00,100 WARN  [org.keycloak.events] (executor-thread-2) type="LOGIN_ERROR", realmId="master", clientId="account", userId="5f1b", ipAddress="192.0.2.10", error="expired_code", username="alice"
+
+# failJSON: { "time": "2024-05-13T10:25:00", "match": false }
+2024-05-13 10:25:00,100 WARN  [org.keycloak.events] (executor-thread-2) type="LOGIN_ERROR", realmId="master", clientId="account", userId="5f1b", ipAddress="192.0.2.10", error="invalid_totp", username="alice"
+
+# failJSON: { "time": "2024-05-13T10:26:00", "match": false }
+2024-05-13 10:26:00,100 INFO  [org.keycloak.events] (executor-thread-2) type="LOGIN", realmId="master", clientId="account", userId="5f1b", ipAddress="192.0.2.10", auth_method="openid-connect", username="alice"
+
+# filterOptions: {"mode": "aggressive"}
+
+# failJSON: { "time": "2024-05-13T10:25:00", "match": true , "host": "192.0.2.10", "user": "alice" }
+2024-05-13 10:25:00,100 WARN  [org.keycloak.events] (executor-thread-2) type="LOGIN_ERROR", realmId="master", clientId="account", userId="5f1b", ipAddress="192.0.2.10", error="invalid_totp", username="alice"
+
+# failJSON: { "time": "2024-05-13T10:27:00", "match": true , "host": "192.0.2.11", "user": "carol" }
+2024-05-13 10:27:00,100 WARN  [org.keycloak.events] (executor-thread-2) type="LOGIN_ERROR", realmId="master", clientId="account", userId="7a", ipAddress="192.0.2.11", error="user_temporarily_disabled", username="carol"
+
+# failJSON: { "time": "2024-05-13T10:24:00", "match": false }
+2024-05-13 10:24:00,100 WARN  [org.keycloak.events] (executor-thread-2) type="LOGIN_ERROR", realmId="master", clientId="account", userId="5f1b", ipAddress="192.0.2.10", error="expired_code", username="alice"
