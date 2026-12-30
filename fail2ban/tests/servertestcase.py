@@ -375,6 +375,32 @@ class Transmitter(TransmitterBase):
 				["set", self.jailName, "unbanip", "192.0.2.255", "192.0.2.254"]),(0, 0))
 		self.assertLogged("192.0.2.255 is not banned", "192.0.2.254 is not banned", all=True, wait=True)
 
+	def testJailUnbanIPSpelling(self):
+		self.server.startJail(self.jailName) # Jail must be started
+		def proceed(*args):
+			return self.transm.proceed(["set", self.jailName] + list(args))
+		# banned IP gets found by any spelling of it:
+		for ip, spellings in (
+			("2001:db8::1", ("2001:DB8::1", "2001:0db8:0:0:0:0:0:1", "[2001:db8::1]")),
+			("192.0.2.1", ("::ffff:192.0.2.1",)),
+		):
+			for spelling in spellings:
+				self.pruneLog("[test-phase] %s" % spelling)
+				self.assertEqual(proceed("banip", ip, "2001:db8::2"), (0, 2))
+				self.assertEqual(proceed("unbanip", "--report-absent", spelling), (0, 1))
+				self.assertLogged("Unban %s" % ip, wait=True)
+				# others remain banned:
+				self.assertEqual(self.transm.proceed(["get", self.jailName, "banip"]), (0, ["2001:db8::2"]))
+				self.assertEqual(proceed("unbanip", "2001:db8::2"), (0, 1))
+		# not banned (reported as supplied):
+		self.assertEqual(proceed("unbanip", "2001:DB8::3"), (0, 0))
+		ret = proceed("unbanip", "--report-absent", "2001:DB8::3")
+		self.assertEqual(ret[0], 1)
+		self.assertIn("2001:DB8::3", str(ret[1]))
+		# in all jails:
+		self.assertEqual(proceed("banip", "2001:db8::1"), (0, 1))
+		self.assertEqual(self.transm.proceed(["unban", "2001:DB8::1"]), (0, 1))
+
 	def testJailAttemptIP(self):
 		self.server.startJail(self.jailName) # Jail must be started
 

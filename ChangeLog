@@ -37,6 +37,9 @@ ver. 1.1.2-dev-1 (20??/??/??) - development nightly edition
 * `filter.d/apache-noscript.conf` - match a request for the `cgi-bin` directory itself (no script name after it),
   the `cgi-bin` alternative required a following path segment so `/cgi-bin/` and `/cgi-bin` were not matched (gh-4217)
 * `filter.d/apache-modsecurity.conf` - avoid catastrophic backtracking on bracketed fields in non-matching lines
+* `fail2ban-client unban` and `set <JAIL> unbanip`: IP is found now if specified in other spelling than in the ban list,
+  e. g. `2001:DB8::1`, `2001:db8:0:0:0:0:0:1` or `[2001:db8::1]` for `2001:db8::1`, or `::ffff:192.0.2.1` for `192.0.2.1`;
+  previously it remained banned (also in the database), although `banip` and `banned` accept any spelling
 * sockets passed via `systemd` socket activation (`sd_listen_fds(3)`) are not shut down or removed anymore (gh-4225)
 * `paths-*.conf`: add default banactions for several includes depending on default net-filter for distribution (gh-4224, gh-4229):
   `paths-arch.conf`, `paths-fedora.conf`, `paths-opensuse.conf` - nftables, `paths-freebsd.conf`, `paths-osx.conf ` - pf;

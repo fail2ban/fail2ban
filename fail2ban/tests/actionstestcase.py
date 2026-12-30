@@ -28,8 +28,10 @@ import time
 import os
 import tempfile
 
+from ..server.ipdns import IPAddr
 from ..server.ticket import FailTicket
 from ..server.utils import Utils
+from .databasetestcase import getFail2BanDb
 from .dummyjail import DummyJail
 from .utils import LogCaptureTestCase, with_alt_time, with_tmpdir, MyTime
 
@@ -211,6 +213,20 @@ class ExecuteActions(LogCaptureTestCase):
 		self.__actions.setBanTime(127)
 		self.assertEqual(self.__actions.getBanTime(),127)
 		self.assertRaises(ValueError, self.__actions.removeBannedIP, '127.0.0.1')
+
+	def testRemoveBannedRawID(self):
+		# raw ID (e. g. by `usedns = raw`) is not an IP, so only the same string finds it:
+		self.__jail.database = db = getFail2BanDb(':memory:')
+		db.addJail(self.__jail)
+		for raw, other in (('2001:DB8::1', '2001:db8::1'), ('2001:db8::1', '2001:DB8::1')):
+			ticket = FailTicket(IPAddr(raw, IPAddr.CIDR_RAW), MyTime.time())
+			db.addBan(self.__jail, ticket)
+			self.assertEqual(self.__actions.addBannedIP(ticket.getID()), 1)
+			self.assertRaises(ValueError, self.__actions.removeBannedIP, other)
+			self.assertEqual(self.__actions.getBanList(), [raw])
+			self.assertEqual(len(db.getBans(jail=self.__jail)), 1)
+			self.assertEqual(self.__actions.removeBannedIP(raw), 1)
+			self.assertEqual(len(db.getBans(jail=self.__jail)), 0)
 
 	def testAddBannedIP(self):
 		self.assertEqual(self.__actions.addBannedIP('192.0.2.1'), 1)
