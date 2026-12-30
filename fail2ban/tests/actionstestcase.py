@@ -28,6 +28,7 @@ import time
 import os
 import tempfile
 
+from ..server.ipdns import IPAddr
 from ..server.ticket import FailTicket
 from ..server.utils import Utils
 from .dummyjail import DummyJail
@@ -211,6 +212,17 @@ class ExecuteActions(LogCaptureTestCase):
 		self.__actions.setBanTime(127)
 		self.assertEqual(self.__actions.getBanTime(),127)
 		self.assertRaises(ValueError, self.__actions.removeBannedIP, '127.0.0.1')
+
+	def testRemoveBannedRawID(self):
+		# raw ID (e. g. by `usedns = raw`) is not normalized, so only the same string finds it:
+		fid = IPAddr('2001:DB8::1', IPAddr.CIDR_RAW)
+		self.assertEqual(self.__actions.addBannedIP(fid), 1)
+		self.assertRaises(ValueError, self.__actions.removeBannedIP, '2001:db8::1')
+		self.assertEqual(self.__actions.removeBannedIP('2001:DB8::1'), 1)
+		# raw ID in canonical form is found by other spelling too:
+		fid = IPAddr('2001:db8::1', IPAddr.CIDR_RAW)
+		self.assertEqual(self.__actions.addBannedIP(fid), 1)
+		self.assertEqual(self.__actions.removeBannedIP('2001:DB8::1'), 1)
 
 	def testAddBannedIP(self):
 		self.assertEqual(self.__actions.addBannedIP('192.0.2.1'), 1)

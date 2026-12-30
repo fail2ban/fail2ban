@@ -386,6 +386,19 @@ class DatabaseTest(LogCaptureTestCase):
 		self.db.delBan(self.jail, tickets[1].getID(), tickets[2].getID())
 		self.assertEqual(len(self.db.getBans(jail=self.jail)), 0)
 
+	def testDelBanIPSpelling(self):
+		self.testAddJail()
+		self.jail.database = self.db
+		actions = self.jail.actions
+		for banned in (True, False):
+			self.db.addBan(self.jail, FailTicket("2001:db8::1", MyTime.time()))
+			self.assertEqual(len(self.db.getCurrentBans(jail=self.jail)), 1)
+			if banned:
+				actions.addBannedIP("2001:db8::1")
+			# removed from database by other spelling (also if currently not banned):
+			self.assertEqual(actions.removeBannedIP("2001:DB8:0::1", ifexists=True), int(banned))
+			self.assertEqual(len(self.db.getCurrentBans(jail=self.jail)), 0)
+
 	def testFlushBans(self):
 		self._testAdd3Bans()
 		# flush all bans:
