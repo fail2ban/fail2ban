@@ -1059,6 +1059,40 @@ filter = testfilter1
 		self.assertLogged('Have not found any log file for')
 		self.assertEqual(s, [['config-error', "Jail 'testjail1' skipped, because of missing log files."]])
 
+	@with_tmpdir
+	def testLogPathWithSpaces(self, basedir):
+		# only head or tail at the end is an option, everything else belongs to the path:
+		logs = os.path.join(basedir, 'Media Server')
+		os.mkdir(logs)
+		for n in ('a.log', 'my b.log', 'my c.log', 'my d.log', 'my e.log', 'my tail f.log'):
+			open(os.path.join(logs, n), 'w').close()
+		with open(os.path.join(basedir, "jail.conf"), 'w') as f:
+			f.write("""
+[testjail1]
+enabled = true
+backend = polling
+logpath = %(logs)s/a.log
+          %(logs)s/my b.log
+          %(logs)s/my c.log tail
+          %(logs)s/my d.log  head
+          %(logs)s/my [e].log TAIL
+          %(logs)s/my tail *.log
+action = 
+filter = 
+failregex = test <HOST>
+""" % {'logs': logs})
+		jails = JailsReader(basedir=basedir)
+		self.assertTrue(jails.read())
+		self.assertTrue(jails.getOptions())
+		self.assertEqual([c[3:] for c in jails.convert() if c[2:3] == ['addlogpath']], [
+			[os.path.join(logs, 'a.log'), 'head'],
+			[os.path.join(logs, 'my b.log'), 'head'],
+			[os.path.join(logs, 'my c.log'), 'tail'],
+			[os.path.join(logs, 'my d.log'), 'head'],
+			[os.path.join(logs, 'my e.log'), 'tail'],
+			[os.path.join(logs, 'my tail f.log'), 'head'],
+		])
+
 	def testLogPathSystemdBackend(self):
 		try: # pragma: systemd no cover
 			from ..server.filtersystemd import FilterSystemd

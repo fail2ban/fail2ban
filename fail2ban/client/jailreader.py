@@ -267,8 +267,11 @@ class JailReader(ConfigReader):
 				if backend.startswith("systemd"): continue
 				found_files = 0
 				for path in value.split("\n"):
-					path = path.rsplit(" ", 1)
-					path, tail = path if len(path) > 1 else (path[0], "head")
+					# optional head/tail at end (anything else belongs to the path, which may contain spaces):
+					tail = "head"
+					popt = path.rsplit(None, 1)
+					if len(popt) > 1 and popt[1].lower() in ("head", "tail"):
+						path, tail = popt[0], popt[1].lower()
 					pathList = JailReader._glob(path)
 					if len(pathList) == 0:
 						logSys.notice("No file(s) found for glob %s" % path)
