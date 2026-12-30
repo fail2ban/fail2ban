@@ -296,8 +296,10 @@ class Actions(JailThread, Mapping):
 			if not isinstance(ip, IPAddr):
 				ipa = IPAddr(ip)
 				if ipa.isSingle: # e. g. upper case or full form of IPv6, IPv4-mapped:
-					if str(ipa) != ip: # retry as string (matches raw ID in the ban list too)
-						return self.removeBannedIP(str(ipa), db, ifexists)
+					# raw ID is not an IP, so it is found by exactly the same string only (see above):
+					lst = self.banManager.getBanList()
+					if str(ipa) != ip and (ipa in lst or str(ipa) not in lst):
+						return self.removeBannedIP(ipa, db, ifexists)
 				else: # subnet (mask/cidr) or raw (may be dns/hostname):
 					ips = list(filter(ipa.contains, self.banManager.getBanList()))
 					if ips:
