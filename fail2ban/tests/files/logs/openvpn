@@ -26,3 +26,13 @@ Apr 25 11:19:00 ovpn-server[13819]: 192.0.2.252:55330 TLS Error: TLS handshake f
 Apr 25 11:19:00 ovpn-server[13820]: TLS Error: cannot locate HMAC in incoming packet from [AF_INET]192.0.2.253:55340
 # failJSON: { "time": "2005-04-25T11:19:22", "match": true , "host": "192.0.2.254" }
 Apr 25 11:19:22 ovpn-server[13821]: 192.0.2.254:64480 TLS Auth Error: Auth Username/Password verification failed for peer
+# failJSON: { "time": "2005-04-25T11:19:30", "match": true , "host": "192.0.2.10" }
+Apr 25 11:19:30 ovpn-server[13822]: TLS Error: incoming packet authentication failed from [AF_INET]192.0.2.10:55341
+# failJSON: { "time": "2005-04-25T11:19:31", "match": true , "host": "192.0.2.11" }
+Apr 25 11:19:31 ovpn-server[13822]: TLS Error: tls-crypt unwrapping failed from [AF_INET]192.0.2.11:55342
+# failJSON: { "time": "2005-04-25T11:19:32", "match": true , "host": "192.0.2.12" }
+Apr 25 11:19:32 ovpn-server[13822]: TLS Error: cannot locate HMAC in incoming packet from [AF_INET6]::ffff:192.0.2.12:55343
+# failJSON: { "time": "2005-04-25T11:19:33", "match": true , "host": "2001:db8::13" }
+Apr 25 11:19:33 ovpn-server[13822]: TLS Error: tls-crypt unwrapping failed from [AF_INET6]2001:db8::13:5534
+# failJSON: { "time": "2005-04-25T11:19:34", "match": true , "host": "2001:db8::1:2345" }
+Apr 25 11:19:34 ovpn-server[13822]: TLS Error: tls-crypt unwrapping failed from [AF_INET6]2001:db8::1:2345:80
