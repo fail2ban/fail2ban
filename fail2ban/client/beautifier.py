@@ -21,10 +21,13 @@ __author__ = "Cyril Jaquier, Yaroslav Halchenko"
 __copyright__ = "Copyright (c) 2004 Cyril Jaquier, 2013- Yaroslav Halchenko"
 __license__ = "GPL"
 
+import json
+import re
 import sys
 
 from ..exceptions import UnknownJailException, DuplicateJailException
 from ..helpers import getLogger, logging, PREFER_ENC
+from ..server.ipdns import FileIPAddrSet
 
 # Gets the instance of the logger.
 logSys = getLogger(__name__)
@@ -270,3 +273,90 @@ class Beautifier:
 		elif isinstance(response, DuplicateJailException):
 			msg = "The jail '" + response.args[0] + "' already exists"
 		return msg
+
+
+##
+# Output of the client as JSON (option --json).
+#
+# Writes the response of the server as single line JSON document, so it can be
+# processed by other programs. The names used in status are the same as in the
+# human readable output.
+
+class JsonBeautifier(Beautifier):
+
+	_banTimeCre = re.compile(r'^(.*) \t(\S+ \S+) \+ (-?\d+) = (.*)$', re.DOTALL)
+
+	def beautify(self, response):
+		inC = self.getInputCmd()
+		logSys.log(5, "Beautify (json) %r with %r", response, inC)
+		try:
+			if inC[0] == "status":
+				if len(inC) > 1 and inC[1] != "--all":
+					response = self._jailStatus(response)
+				else:
+					response = self._serverStatus(response)
+			elif inC[0] in ("stats", "statistic", "statistics"):
+				response = self._serverStatus(response)
+			elif inC[0] == "get" and inC[2:4] == ["banip", "--with-time"]:
+				response = [self._banTime(v) for v in response]
+		except Exception:
+			logSys.warning("Beautifier error. Please report the error")
+			logSys.error("Beautify (json) %r with %r failed", response, inC,
+				exc_info=logSys.getEffectiveLevel()<=logging.DEBUG)
+		return self.dumps(response)
+
+	def beautifyError(self, response):
+		return self.dumps({"error": str(super(JsonBeautifier, self).beautifyError(response))})
+
+	@classmethod
+	def dumps(cls, value):
+		"""Dump value as JSON, where everything unknown to JSON (e. g. IP) is a string.
+		"""
+		return json.dumps(cls._normalize(value))
+
+	@classmethod
+	def _normalize(cls, v):
+		if v is None or isinstance(v, (str, bool, int, float)):
+			return v
+		if isinstance(v, dict):
+			return dict((str(k), cls._normalize(i)) for k, i in v.items())
+		if isinstance(v, FileIPAddrSet): # set of IPs from file, shown as file name
+			return str(v)
+		if isinstance(v, (list, tuple, set, frozenset)):
+			return [cls._normalize(i) for i in v]
+		return str(v)
+
+	@classmethod
+	def _jailStatus(cls, response):
+		# flavor "stats" - [backend, (cur, tot), (cur, tot)]:
+		if isinstance(response[0], str):
+			backend, flt, act = response
+			return {
+				"Backend": backend,
+				"Filter": dict(zip(("Currently failed", "Total failed"), flt)),
+				"Actions": dict(zip(("Currently banned", "Total banned"), act))
+			}
+		return dict((n, dict(v)) for n, v in response)
+
+	@classmethod
+	def _serverStatus(cls, response):
+		jails = lambda jstat: dict((n, cls._jailStatus(j)) for n, j in jstat.items())
+		# flavor "stats" - jails only:
+		if isinstance(response, dict):
+			return jails(response)
+		ret = {}
+		for v in response:
+			if isinstance(v, dict): # --all
+				ret["Status for the jails"] = jails(v)
+			elif v[0] == "Jail list":
+				ret[v[0]] = v[1].split(", ") if v[1] else []
+			else:
+				ret[v[0]] = v[1]
+		return ret
+
+	@classmethod
+	def _banTime(cls, v):
+		m = cls._banTimeCre.match(v)
+		if not m:
+			return v
+		return {"ip": m.group(1), "time": m.group(2), "bantime": int(m.group(3)), "end": m.group(4)}

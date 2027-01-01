@@ -32,7 +32,7 @@ from threading import Thread
 
 from ..version import version
 from .csocket import CSocket
-from .beautifier import Beautifier
+from .beautifier import Beautifier, JsonBeautifier
 from .fail2bancmdline import Fail2banCmdLine, ServerExecutionException, ExitException, \
 	logSys, exit, output
 
@@ -79,7 +79,7 @@ class Fail2banClient(Fail2banCmdLine, Thread):
 	def beautifier(self):
 		if self._beautifier:
 			return self._beautifier
-		self._beautifier = Beautifier()
+		self._beautifier = JsonBeautifier() if self._conf.get("json") else Beautifier()
 		return self._beautifier
 
 	def __processCmd(self, cmd, showRet=True, timeout=-1):

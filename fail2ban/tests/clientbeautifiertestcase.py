@@ -21,9 +21,10 @@ __author__ = "Alexander Koeppe"
 __copyright__ = "Copyright (c) 2016 Cyril Jaquier, 2011-2013 Yaroslav Halchenko"
 __license__ = "GPL"
 
+import json
 import unittest
 
-from ..client.beautifier import Beautifier
+from ..client.beautifier import Beautifier, JsonBeautifier
 from ..version import version
 from ..server.ipdns import IPAddr, FileIPAddrSet
 from ..exceptions import UnknownJailException, DuplicateJailException
@@ -366,3 +367,88 @@ class BeautifierTest(unittest.TestCase):
 
 		output = "Sorry but the command is invalid"
 		self.assertEqual(self.b.beautifyError(IndexError()), output)
+
+
+class JsonBeautifierTest(unittest.TestCase):
+
+	def setUp(self):
+		""" Call before every test case """
+		super(JsonBeautifierTest, self).setUp()
+		self.b = JsonBeautifier()
+
+	def _json(self, cmd, response):
+		self.b.setInputCmd(cmd)
+		ret = self.b.beautify(response)
+		self.assertNotIn("\n", ret)
+		return json.loads(ret)
+
+	def testSimple(self):
+		self.assertEqual(self._json(["ping"], "pong"), "pong")
+		self.assertEqual(self._json(["stop"], None), None)
+		self.assertEqual(self._json(["get", "dbpurgeage"], 86400), 86400)
+		self.assertEqual(self._json(["get", "sshd", "ignoreself"], True), True)
+		self.assertEqual(self._json(["get", "sshd", "datepattern"], (None, "Default Detectors")),
+			[None, "Default Detectors"])
+		regex = [r'^"user\s+\S+" <HOST>$', "\u00e4\udcff\n.*"]
+		self.assertEqual(self._json(["get", "sshd", "failregex"], regex), regex)
+
+	def testIPs(self):
+		ips = [IPAddr("192.0.2.1"), IPAddr("2001:db8::", 32), ("192.0.2.2", "user")]
+		exp = ["192.0.2.1", "2001:db8::/32", ["192.0.2.2", "user"]]
+		self.assertEqual(self._json(["banned"], [{"ssh": ips}, {"exim4": []}]),
+			[{"ssh": exp}, {"exim4": []}])
+		self.assertEqual(self._json(["get", "ssh", "banip"], ips), exp)
+		self.assertEqual(self._json(["get", "ssh", "ignoreip"], set(ips[:1])), exp[:1])
+		self.assertEqual(self._json(["get", "ssh", "ignoreip"], [FileIPAddrSet("/test/file-ipaddr-set"), ips[0]]),
+			["file://test/file-ipaddr-set", "192.0.2.1"])
+
+	def testBanIPWithTime(self):
+		cmd = ["get", "ssh", "banip", "--with-time"]
+		self.assertEqual(self._json(cmd, []), [])
+		self.assertEqual(self._json(cmd, [
+				"192.0.2.1 \t2026-12-31 23:59:00 + 300 = 2027-01-01 00:04:00",
+				"2001:db8::1 \t2026-12-31 23:59:00 + -1 = 9999-12-31 23:59:59",
+				"something unexpected"
+			]), [
+				{"ip": "192.0.2.1", "time": "2026-12-31 23:59:00", "bantime": 300, "end": "2027-01-01 00:04:00"},
+				{"ip": "2001:db8::1", "time": "2026-12-31 23:59:00", "bantime": -1, "end": "9999-12-31 23:59:59"},
+				"something unexpected"
+			])
+
+	def testStatus(self):
+		self.assertEqual(self._json(["status"], [("Number of jail", 0), ("Jail list", "")]),
+			{"Number of jail": 0, "Jail list": []})
+		srv = [("Number of jail", 2), ("Jail list", "exim4, ssh")]
+		srvExp = {"Number of jail": 2, "Jail list": ["exim4", "ssh"]}
+		self.assertEqual(self._json(["status"], srv), srvExp)
+		jail = [
+			("Filter", [("Currently failed", 1), ("Total failed", 6), ("File list", ["/var/log/auth.log"])]),
+			("Actions", [("Currently banned", 1), ("Total banned", 3), ("Banned IP list", [IPAddr("192.0.2.1")])])
+		]
+		jailExp = {
+			"Filter": {"Currently failed": 1, "Total failed": 6, "File list": ["/var/log/auth.log"]},
+			"Actions": {"Currently banned": 1, "Total banned": 3, "Banned IP list": ["192.0.2.1"]}
+		}
+		self.assertEqual(self._json(["status", "ssh"], jail), jailExp)
+		srvExp["Status for the jails"] = {"exim4": jailExp, "ssh": jailExp}
+		self.assertEqual(self._json(["status", "--all"], srv + [{"exim4": jail, "ssh": jail}]), srvExp)
+
+	def testStatusStats(self):
+		jail = ["systemd", (3, 6), (12, 24)]
+		exp = {
+			"Backend": "systemd",
+			"Filter": {"Currently failed": 3, "Total failed": 6},
+			"Actions": {"Currently banned": 12, "Total banned": 24}
+		}
+		self.assertEqual(self._json(["status", "ssh", "stats"], jail), exp)
+		for cmd in (["stats"], ["statistic"], ["statistics"], ["status", "--all", "stats"]):
+			self.assertEqual(self._json(cmd, {}), {})
+			self.assertEqual(self._json(cmd, {"ssh": jail}), {"ssh": exp})
+
+	def testError(self):
+		for err, msg in (
+			(UnknownJailException("sshd"), "Sorry but the jail 'sshd' does not exist"),
+			(IndexError(), "Sorry but the command is invalid"),
+			(Exception('Invalid "command"'), 'Invalid "command"'),
+		):
+			self.assertEqual(json.loads(self.b.beautifyError(err)), {"error": msg})
