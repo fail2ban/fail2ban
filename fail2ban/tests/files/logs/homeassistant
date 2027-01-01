@@ -1,0 +1,23 @@
+# failJSON: { "time": "2024-03-18T10:37:51", "match": true , "host": "192.0.2.10" }
+2024-03-18 10:37:51.421 WARNING (MainThread) [homeassistant.components.http.ban] Login attempt or request with invalid authentication from 192.0.2.10 (192.0.2.10). Requested URL: '/auth/login_flow/2b1c'. (Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36)
+
+# failJSON: { "time": "2024-03-18T10:38:02", "match": true , "host": "192.0.2.77" }
+2024-03-18 10:38:02.007 WARNING (MainThread) [homeassistant.components.http.ban] Login attempt or request with invalid authentication from scanner.example.net (192.0.2.77). Requested URL: '/api/states'. (curl/8.5.0)
+
+# failJSON: { "time": "2024-03-18T10:38:10", "match": true , "host": "2001:db8::1" }
+2024-03-18 10:38:10.300 WARNING (MainThread) [homeassistant.components.http.ban] Login attempt or request with invalid authentication from 2001:db8::1 (2001:db8::1). Requested URL: '/auth/token'. (python-requests/2.31.0)
+
+# failJSON: { "time": "2024-03-18T10:38:20", "match": true , "host": "192.0.2.10" }
+2024-03-18 10:38:20.150 WARNING (MainThread) [homeassistant.components.http.ban] Login attempt or request with invalid authentication from 192.0.2.10 (192.0.2.10). Requested URL: '/api/'. (None)
+
+# failJSON: { "time": "2024-03-18T10:39:00", "match": false }
+2024-03-18 10:39:00.001 INFO (MainThread) [homeassistant.components.http.ban] Login attempt or request with invalid authentication from 192.0.2.10 (192.0.2.10). Requested URL: '/api/'. (None)
+
+# failJSON: { "time": "2024-03-18T10:39:05", "match": false }
+2024-03-18 10:39:05.222 WARNING (MainThread) [homeassistant.components.http.ban] Banned IP 192.0.2.10 because of too many failed login attempts
+
+# failJSON: { "time": "2024-03-18T10:39:10", "match": false }
+2024-03-18 10:39:10.222 WARNING (MainThread) [homeassistant.components.http.ban] Login attempt or request with invalid authentication from 192.0.2.10 (192.0.2.10).
+
+# failJSON: { "time": "2024-03-18T10:39:20", "match": false }
+2024-03-18 10:39:20.500 ERROR (MainThread) [homeassistant.components.mqtt] Login attempt or request with invalid authentication from 192.0.2.10 (192.0.2.10). Requested URL: '/x'.
