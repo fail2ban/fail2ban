@@ -24,6 +24,7 @@ __copyright__ = "Copyright (c) 2014- Serg G. Brester (sebres), 2008- Fail2Ban Co
 __license__ = "GPL"
 
 import fileinput
+import json
 import os
 import re
 import sys
@@ -453,6 +454,15 @@ class Fail2banClientServerBase(LogCaptureTestCase):
 		self.assertRaises(exitType, self.exec_command_line[0],
 			(self.exec_command_line[1:] + startparams + args))
 
+	def _lastJson(self):
+		# last output of client with option --json (single line in the log):
+		for l in reversed(self.getLog().splitlines()):
+			try:
+				return json.loads(l)
+			except ValueError:
+				pass
+		self.fail("no JSON in the log")
+
 	def execCmdDirect(self, startparams, *args):
 		sock = startparams[startparams.index('-s')+1]
 		s = CSocket(sock)
@@ -558,6 +568,10 @@ class Fail2banClientTest(Fail2banClientServerBase):
 		# pretty dump:
 		self.execCmd(SUCCESS, startparams, "--dp")
 		self.assertLogged("['set', 'logtarget',")
+		self.pruneLog()
+		# json dump:
+		self.execCmd(SUCCESS, startparams, "--json", "-d")
+		self.assertIn(["set", "syslogsocket", "auto"], self._lastJson())
 		
 	@with_tmpdir
 	@with_kill_srv
@@ -1564,6 +1578,57 @@ class Fail2banServerTest(Fail2banClientServerBase):
 
 		# just to debug actionstop:
 		self.assertFalse(exists(tofn))
+
+	@with_foreground_server_thread()
+	def testServerJsonOutput(self, tmp, startparams):
+		cfg = pjoin(tmp, "config")
+		test1log = pjoin(tmp, "test1.log")
+		_write_file(test1log, "w")
+		_write_file(pjoin(cfg, "jail.conf"), "w",
+			"[INCLUDES]", "",
+			"[DEFAULT]", "",
+			"usedns = no",
+			"bantime = 5m",
+			"",
+			"[test-jail1]", "backend = polling", "filter =", "action =",
+			"logpath = " + test1log,
+			r"failregex = ^\s*failure from <HOST>$",
+			"enabled = true",
+			"",
+		)
+		def _json(exitType, *args):
+			self.pruneLog()
+			self.execCmd(exitType, startparams + ("--json",), *args)
+			return self._lastJson()
+
+		self.assertEqual(_json(SUCCESS, "reload"), "OK")
+		self.assertEqual(_json(SUCCESS, "set", "test-jail1", "addignoreip", "192.0.2.0/28"), ["192.0.2.0/28"])
+		self.execCmd(SUCCESS, startparams, "set", "test-jail1", "banip", "192.0.2.21", "2001:db8::1")
+		self.assertLogged("[test-jail1] Ban 192.0.2.21", "[test-jail1] Ban 2001:db8::1",
+			all=True, wait=MID_WAITTIME)
+
+		self.assertEqual(_json(SUCCESS, "status"), {"Number of jail": 1, "Jail list": ["test-jail1"]})
+		jail = _json(SUCCESS, "status", "test-jail1")
+		self.assertEqual(jail["Filter"]["File list"], [test1log])
+		self.assertEqual(jail["Actions"]["Currently banned"], 2)
+		self.assertSortedEqual(jail["Actions"]["Banned IP list"], ["192.0.2.21", "2001:db8::1"])
+		self.assertEqual(_json(SUCCESS, "status", "--all")["Status for the jails"], {"test-jail1": jail})
+		stats = _json(SUCCESS, "stats")
+		self.assertEqual(stats["test-jail1"]["Backend"], "polling")
+		self.assertEqual(stats["test-jail1"]["Actions"], {"Currently banned": 2, "Total banned": 2})
+		self.assertEqual(_json(SUCCESS, "status", "--all", "stats"), stats)
+		self.assertEqual(_json(SUCCESS, "status", "test-jail1", "stats"), stats["test-jail1"])
+
+		self.assertSortedEqual(_json(SUCCESS, "banned")[0]["test-jail1"], ["192.0.2.21", "2001:db8::1"])
+		self.assertEqual(_json(SUCCESS, "banned", "192.0.2.21"), [["test-jail1"]])
+		ips = _json(SUCCESS, "get", "test-jail1", "banip", "--with-time")
+		self.assertSortedEqual([i["ip"] for i in ips], ["192.0.2.21", "2001:db8::1"])
+		self.assertEqual([i["bantime"] for i in ips], [300, 300])
+
+		# errors (reported by the server):
+		self.assertEqual(_json(FAILED, "status", "~~unknown~jail~~"),
+			{"error": "Sorry but the jail '~~unknown~jail~~' does not exist"})
+		self.assertIn("Invalid command", _json(FAILED, "~~unknown~cmd~~")["error"])
 
 	@with_foreground_server_thread()
 	def testServerReloadResetsRemovedOptions(self, tmp, startparams):

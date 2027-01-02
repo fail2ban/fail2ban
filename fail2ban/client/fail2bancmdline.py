@@ -108,6 +108,7 @@ class Fail2banCmdLine():
 		output("    --syslogsocket auto|<FILE>")
 		output("    -d                      dump configuration. For debugging")
 		output("    --dp, --dump-pretty     dump the configuration using more human readable representation")
+		output("    --json                  output response of the command (or dump of the configuration) as JSON")
 		output("    -t, --test              test configuration (can be also specified with start parameters)")
 		output("    -i                      interactive mode")
 		output("    -v                      increase verbosity")
@@ -143,6 +144,8 @@ class Fail2banCmdLine():
 				self._conf["pidfile"] = opt[1]
 			elif o in ("-d", "--dp", "--dump-pretty"):
 				self._conf["dump"] = True if o == "-d" else 2
+			elif o == "--json":
+				self._conf["json"] = True
 			elif o in ("-t", "--test"):
 				self.cleanConfOnly = True
 				self._conf["test"] = True
@@ -192,7 +195,7 @@ class Fail2banCmdLine():
 				cmdOpts = 'hc:s:p:xfbdtviqV'
 				cmdLongOpts = ['loglevel=', 'logtarget=', 'syslogsocket=', 'test', 'async',
 					'conf=', 'pidfile=', 'pname=', 'socket=',
-					'timeout=', 'str2sec=', 'help', 'version', 'dp', 'dump-pretty']
+					'timeout=', 'str2sec=', 'help', 'version', 'dp', 'dump-pretty', 'json']
 				optList, self._args = getopt.getopt(self._argv[1:], cmdOpts, cmdLongOpts)
 			except getopt.GetoptError:
 				self.dispUsage()
@@ -250,7 +253,7 @@ class Fail2banCmdLine():
 					ret, stream = self.readConfig()
 					readcfg = False
 				if stream is not None:
-					self.dumpConfig(stream, self._conf["dump"] == 2)
+					self.dumpConfig(stream, self._conf["dump"] == 2, self._conf.get("json", False))
 				else: # pragma: no cover
 					output("ERROR: The configuration stream failed because of the invalid syntax.")
 				if not self._conf.get("test", False):
@@ -299,7 +302,11 @@ class Fail2banCmdLine():
 		return ret, stream
 
 	@staticmethod
-	def dumpConfig(cmd, pretty=False):
+	def dumpConfig(cmd, pretty=False, asJson=False):
+		if asJson:
+			from .beautifier import JsonBeautifier
+			output(JsonBeautifier.dumps(cmd))
+			return True
 		if pretty:
 			from pprint import pformat
 			def _output(s):

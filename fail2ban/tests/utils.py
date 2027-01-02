@@ -434,6 +434,7 @@ def gatherTests(regexps=None, opts=None):
 	
 	# ClientBeautifier
 	tests.addTest(loadTests(clientbeautifiertestcase.BeautifierTest))
+	tests.addTest(loadTests(clientbeautifiertestcase.JsonBeautifierTest))
 
 	# ClientReaders
 	tests.addTest(loadTests(clientreadertestcase.ConfigReaderTest))
